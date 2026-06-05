@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Client Login</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <main>
+        <section class="login-screen">
+            <form id="loginForm" class="login-panel">
+                <h1>Welcome</h1>
+                <p>Sign in to continue.</p>
+
+                <label for="nameInput">Name</label>
+                <input id="nameInput" type="text" required>
+
+                <label for="passwordInput">Password</label>
+                <input id="passwordInput" type="password" required>
+
+                <button type="submit">Login</button>
+
+                <p id="loginError" class="error" aria-live="polite"></p>
+            </form>
+        </section>
+    </main>
+
+    <script src="../login.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Client</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <main>
+        <section class="app-screen">
+            <header class="topbar">
+                <div>
+                    <h1>Client</h1>
+                    <p id="status">Disconnected</p>
+                </div>
+                <p id="userName" class="user-name"></p>
+            </header>
+
+            <video id="localVideo" autoplay playsinline muted></video>
+
+            <div class="controls">
+                <button id="cameraButton">Turn On Camera</button>
+                <button id="micButton">Turn On Mic</button>
+                <button id="connectButton" disabled>Connect To Nearby Host</button>
+                <button id="closeCallButton" class="danger-button" disabled>Close Call</button>
+            </div>
+        </section>
+    </main>
+
+    <script src="client.js"></script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Host</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <main>
+        <section id="dashboardScreen" class="app-screen">
+            <header class="topbar">
+                <div>
+                    <h1>Host</h1>
+                    <p id="status">Disconnected</p>
+                </div>
+                <p id="userName" class="user-name"></p>
+            </header>
+
+            <div class="host-dashboard">
+                <section>
+                    <h2>Contacts</h2>
+                    <div class="contact-list">
+                        <button class="contact-button" data-contact="An">An</button>
+                        <button class="contact-button" data-contact="Binh">Binh</button>
+                        <button class="contact-button" data-contact="Chi">Chi</button>
+                        <button class="contact-button" data-contact="Dung">Dung</button>
+                    </div>
+                </section>
+
+                <section>
+                    <h2>Numpad</h2>
+                    <div class="numpad">
+                        <button>1</button>
+                        <button>2</button>
+                        <button>3</button>
+                        <button>4</button>
+                        <button>5</button>
+                        <button>6</button>
+                        <button>7</button>
+                        <button>8</button>
+                        <button>9</button>
+                        <button>*</button>
+                        <button>0</button>
+                        <button>#</button>
+                    </div>
+                </section>
+            </div>
+        </section>
+
+        <section id="callScreen" class="app-screen hidden">
+            <header class="topbar">
+                <div>
+                    <h1 id="callTitle">Call</h1>
+                    <p id="callStatus">Waiting for client stream</p>
+                </div>
+                <button id="backButton" class="secondary-button">Back</button>
+            </header>
+
+            <section class="videos">
+                <div>
+                    <h2>Client Stream</h2>
+                    <video id="remoteVideo" autoplay playsinline controls></video>
+                </div>
+
+                <div>
+                    <h2>Host Preview</h2>
+                    <video id="localPreview" autoplay playsinline muted></video>
+                </div>
+            </section>
+
+            <div class="controls">
+                <button id="hostCameraButton">Turn On Camera</button>
+                <button id="hostMicButton">Turn On Mic</button>
+            </div>
+        </section>
+    </main>
+
+    <script src="host.js"></script>
+</body>
+</html>
