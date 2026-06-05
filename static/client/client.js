@@ -11,6 +11,7 @@ const cameraButton = document.querySelector("#cameraButton");
 const micButton = document.querySelector("#micButton");
 const connectButton = document.querySelector("#connectButton");
 const closeCallButton = document.querySelector("#closeCallButton");
+const logoutButton = document.querySelector("#logoutButton");
 
 let socket = null;
 let pc = null;
@@ -147,3 +148,8 @@ connectButton.addEventListener("click", async () => {
 });
 
 closeCallButton.addEventListener("click", closeCall);
+
+logoutButton.addEventListener("click", () => {
+    sessionStorage.removeItem("displayName");
+    window.location.href = "index.html";
+});

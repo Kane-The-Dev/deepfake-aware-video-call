@@ -133,6 +133,23 @@ video {
     font-weight: 700;
 }
 
+.user-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.user-container button {
+    min-height: 38px;
+    padding: 8px 12px;
+}
+
+@media (max-width: 720px) {
+    .user-container button {
+        width: auto;
+    }
+}
+
 .controls {
     display: flex;
     flex-wrap: wrap;

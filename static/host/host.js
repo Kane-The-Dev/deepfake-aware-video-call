@@ -16,6 +16,7 @@ const remoteVideo = document.querySelector("#remoteVideo");
 const localPreview = document.querySelector("#localPreview");
 const hostCameraButton = document.querySelector("#hostCameraButton");
 const hostMicButton = document.querySelector("#hostMicButton");
+const logoutButton = document.querySelector("#logoutButton");
 
 let socket = null;
 let pc = null;
@@ -105,6 +106,11 @@ contactButtons.forEach((button) => {
 backButton.addEventListener("click", () => {
     callScreen.classList.add("hidden");
     dashboardScreen.classList.remove("hidden");
+});
+
+logoutButton.addEventListener("click", () => {
+    sessionStorage.removeItem("displayName");
+    window.location.href = "index.html";
 });
 
 async function addPreviewTrack(kind) {
