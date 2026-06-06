@@ -6,7 +6,7 @@ const loginError = document.querySelector("#loginError");
 loginForm.addEventListener("submit", (event) => {
     event.preventDefault();
 
-    if (passwordInput.value !== "12345678") {
+    if (passwordInput.value !== "12345679") {
         loginError.textContent = "Wrong password.";
         return;
     }

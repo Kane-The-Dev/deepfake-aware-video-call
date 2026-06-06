@@ -17,6 +17,17 @@ const localPreview = document.querySelector("#localPreview");
 const hostCameraButton = document.querySelector("#hostCameraButton");
 const hostMicButton = document.querySelector("#hostMicButton");
 const logoutButton = document.querySelector("#logoutButton");
+const callingPanel = document.querySelector("#callingPanel");
+const callingContactName = document.querySelector("#callingContactName");
+const callingAvatar = document.querySelector("#callingAvatar");
+const closeCallPanelButton = document.querySelector("#closeCallPanelButton");
+const remoteAvatarPlaceholder = document.querySelector("#remoteAvatarPlaceholder");
+const remoteAvatarChar = document.querySelector("#remoteAvatarChar");
+const remoteAvatarName = document.querySelector("#remoteAvatarName");
+
+let currentCallingContact = null;
+let localVideoTrack = null;
+let localAudioTrack = null;
 
 let socket = null;
 let pc = null;
@@ -25,6 +36,12 @@ let hasCamera = false;
 let hasMic = false;
 
 userName.textContent = displayName;
+const hostAvatarChar = document.querySelector("#hostAvatarChar");
+const hostAvatarName = document.querySelector("#hostAvatarName");
+if (hostAvatarChar && hostAvatarName) {
+    hostAvatarChar.textContent = displayName ? displayName.charAt(0).toUpperCase() : "H";
+    hostAvatarName.textContent = displayName;
+}
 startConnection();
 
 function startConnection() {
@@ -41,7 +58,8 @@ function startConnection() {
         console.log("FROM CLIENT:", data);
 
         if (data.type === "offer") {
-            openCallScreen("Nearby Client");
+            callingPanel.classList.add("hidden");
+            openCallScreen(currentCallingContact || "Nearby Client");
             await pc.setRemoteDescription(data.offer);
 
             const answer = await pc.createAnswer();
@@ -61,7 +79,12 @@ function startConnection() {
 
         if (data.type === "hangup") {
             remoteVideo.srcObject = null;
+            remoteVideo.classList.add("hidden");
+            if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
             callStatus.textContent = "Client closed the call";
+            callingPanel.classList.add("hidden");
+            currentCallingContact = null;
+            stopHostMedia();
             resetPeerConnection();
         }
     };
@@ -86,26 +109,82 @@ function resetPeerConnection() {
     };
 
     pc.ontrack = (event) => {
-        remoteVideo.srcObject = event.streams[0];
+        const stream = event.streams[0];
+        remoteVideo.srcObject = stream;
         callStatus.textContent = "Receiving client stream";
+
+        // Check if the stream has a video track — show video or avatar
+        const hasVideoTrack = stream.getVideoTracks().length > 0;
+        if (hasVideoTrack) {
+            remoteVideo.classList.remove("hidden");
+            if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.add("hidden");
+        }
+
+        // Listen for tracks being added/removed
+        stream.onaddtrack = (e) => {
+            if (e.track.kind === "video") {
+                remoteVideo.classList.remove("hidden");
+                if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.add("hidden");
+            }
+        };
+        stream.onremovetrack = (e) => {
+            if (e.track.kind === "video" && stream.getVideoTracks().length === 0) {
+                remoteVideo.classList.add("hidden");
+                if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
+            }
+        };
     };
 }
 
 function openCallScreen(contactName) {
     callTitle.textContent = `Call with ${contactName}`;
+    // Set the remote avatar to the contact name
+    if (remoteAvatarChar) remoteAvatarChar.textContent = contactName ? contactName.charAt(0).toUpperCase() : "C";
+    if (remoteAvatarName) remoteAvatarName.textContent = contactName;
+    // Start with avatar visible (no video yet)
+    remoteVideo.classList.add("hidden");
+    if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
     dashboardScreen.classList.add("hidden");
     callScreen.classList.remove("hidden");
 }
 
 contactButtons.forEach((button) => {
     button.addEventListener("click", () => {
-        openCallScreen(button.dataset.contact);
+        const contact = button.dataset.contact;
+        currentCallingContact = contact;
+
+        callingContactName.textContent = contact;
+        callingAvatar.textContent = contact ? contact.charAt(0).toUpperCase() : "?";
+
+        callingPanel.classList.remove("hidden");
     });
 });
 
+closeCallPanelButton.addEventListener("click", () => {
+    if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: "hangup" }));
+    }
+    remoteVideo.srcObject = null;
+    remoteVideo.classList.add("hidden");
+    if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
+    stopHostMedia();
+    resetPeerConnection();
+    callingPanel.classList.add("hidden");
+    currentCallingContact = null;
+});
+
 backButton.addEventListener("click", () => {
+    if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: "hangup" }));
+    }
+    remoteVideo.srcObject = null;
+    remoteVideo.classList.add("hidden");
+    if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
+    stopHostMedia();
+    resetPeerConnection();
     callScreen.classList.add("hidden");
     dashboardScreen.classList.remove("hidden");
+    currentCallingContact = null;
 });
 
 logoutButton.addEventListener("click", () => {
@@ -113,34 +192,75 @@ logoutButton.addEventListener("click", () => {
     window.location.href = "index.html";
 });
 
-async function addPreviewTrack(kind) {
-    const constraints = kind === "video"
-        ? { video: true, audio: false }
-        : { video: false, audio: true };
+function stopHostMedia() {
+    if (localVideoTrack) {
+        localVideoTrack.stop();
+        localVideoTrack = null;
+    }
+    if (localAudioTrack) {
+        localAudioTrack.stop();
+        localAudioTrack = null;
+    }
+    previewStream = new MediaStream();
+    localPreview.srcObject = null;
+    hasCamera = false;
+    hasMic = false;
 
-    const stream = await navigator.mediaDevices.getUserMedia(constraints);
-    const track = stream.getTracks()[0];
+    hostCameraButton.textContent = "Turn On Camera";
+    hostMicButton.textContent = "Turn On Mic";
 
-    previewStream.addTrack(track);
-    localPreview.srcObject = previewStream;
+    localPreview.classList.add("hidden");
+    const placeholder = document.querySelector("#hostAvatarPlaceholder");
+    if (placeholder) {
+        placeholder.classList.remove("hidden");
+    }
 }
 
 hostCameraButton.addEventListener("click", async () => {
     if (hasCamera) {
-        return;
+        if (localVideoTrack) {
+            localVideoTrack.stop();
+            previewStream.removeTrack(localVideoTrack);
+            localVideoTrack = null;
+        }
+        hasCamera = false;
+        hostCameraButton.textContent = "Turn On Camera";
+        localPreview.classList.add("hidden");
+        document.querySelector("#hostAvatarPlaceholder").classList.remove("hidden");
+    } else {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            localVideoTrack = stream.getVideoTracks()[0];
+            previewStream.addTrack(localVideoTrack);
+            localPreview.srcObject = previewStream;
+            hasCamera = true;
+            hostCameraButton.textContent = "Turn Off Camera";
+            document.querySelector("#hostAvatarPlaceholder").classList.add("hidden");
+            localPreview.classList.remove("hidden");
+        } catch (err) {
+            console.error("Error starting host camera:", err);
+        }
     }
-
-    await addPreviewTrack("video");
-    hasCamera = true;
-    hostCameraButton.disabled = true;
 });
 
 hostMicButton.addEventListener("click", async () => {
     if (hasMic) {
-        return;
+        if (localAudioTrack) {
+            localAudioTrack.stop();
+            previewStream.removeTrack(localAudioTrack);
+            localAudioTrack = null;
+        }
+        hasMic = false;
+        hostMicButton.textContent = "Turn On Mic";
+    } else {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+            localAudioTrack = stream.getAudioTracks()[0];
+            previewStream.addTrack(localAudioTrack);
+            hasMic = true;
+            hostMicButton.textContent = "Turn Off Mic";
+        } catch (err) {
+            console.error("Error starting host mic:", err);
+        }
     }
-
-    await addPreviewTrack("audio");
-    hasMic = true;
-    hostMicButton.disabled = true;
 });

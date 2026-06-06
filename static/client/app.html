@@ -20,12 +20,18 @@
                 </div>
             </header>
 
-            <video id="localVideo" autoplay playsinline muted></video>
+            <div class="video-container">
+                <video id="localVideo" class="hidden" autoplay playsinline muted></video>
+                <div id="clientAvatarPlaceholder" class="video-avatar-placeholder">
+                    <div class="video-avatar" id="clientAvatarChar">C</div>
+                    <span id="clientAvatarName" class="video-avatar-name">Client Name</span>
+                </div>
+            </div>
 
             <div class="controls">
                 <button id="cameraButton">Turn On Camera</button>
                 <button id="micButton">Turn On Mic</button>
-                <button id="connectButton" disabled>Connect To Nearby Host</button>
+                <button id="connectButton">Connect To Nearby Host</button>
                 <button id="closeCallButton" class="danger-button" disabled>Close Call</button>
             </div>
         </section>

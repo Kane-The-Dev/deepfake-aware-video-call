@@ -63,12 +63,24 @@
             <section class="videos">
                 <div>
                     <h2>Client Stream</h2>
-                    <video id="remoteVideo" autoplay playsinline controls></video>
+                    <div class="video-container">
+                        <video id="remoteVideo" class="hidden" autoplay playsinline controls></video>
+                        <div id="remoteAvatarPlaceholder" class="video-avatar-placeholder">
+                            <div class="video-avatar" id="remoteAvatarChar">C</div>
+                            <span id="remoteAvatarName" class="video-avatar-name">Client</span>
+                        </div>
+                    </div>
                 </div>
 
                 <div>
                     <h2>Host Preview</h2>
-                    <video id="localPreview" autoplay playsinline muted></video>
+                    <div class="video-container">
+                        <video id="localPreview" class="hidden" autoplay playsinline muted></video>
+                        <div id="hostAvatarPlaceholder" class="video-avatar-placeholder">
+                            <div class="video-avatar" id="hostAvatarChar">H</div>
+                            <span id="hostAvatarName" class="video-avatar-name">Host Name</span>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -78,6 +90,19 @@
             </div>
         </section>
     </main>
+
+    <!-- Calling Panel Overlay -->
+    <div id="callingPanel" class="calling-panel-overlay hidden">
+        <div class="calling-panel-card">
+            <div class="avatar-container">
+                <div class="pulse-ring"></div>
+                <div class="calling-avatar" id="callingAvatar">A</div>
+            </div>
+            <h2 id="callingContactName" class="calling-contact-name">Contact Name</h2>
+            <p class="calling-text">Calling</p>
+            <button id="closeCallPanelButton" class="danger-button">Close Call</button>
+        </div>
+    </div>
 
     <script src="host.js"></script>
 </body>
