@@ -166,6 +166,10 @@ cameraButton.addEventListener("click", async () => {
             try { await videoSender.replaceTrack(null); } catch (e) { /* ignore */ }
         }
 
+        if (isConnected && socket && socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ type: "camera-off" }));
+        }
+
         hasCamera = false;
         cameraButton.textContent = "Turn On Camera";
         showAvatar();
@@ -185,6 +189,10 @@ cameraButton.addEventListener("click", async () => {
                 // First time adding video mid-call — need to add track and renegotiate
                 videoSender = pc.addTrack(localVideoTrack, localStream);
                 await sendOffer();
+            }
+
+            if (isConnected && socket && socket.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({ type: "camera-on" }));
             }
 
             hasCamera = true;
@@ -255,6 +263,10 @@ connectButton.addEventListener("click", async () => {
     }
 
     await sendOffer();
+
+    if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: hasCamera ? "camera-on" : "camera-off" }));
+    }
 
     isConnected = true;
     connectButton.disabled = true;

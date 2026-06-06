@@ -64,7 +64,7 @@ Use any name.
 
 Use this password:
 
-    12345678
+    12345679
 
 After login, the page opens its app screen automatically.
 

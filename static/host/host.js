@@ -87,6 +87,16 @@ function startConnection() {
             stopHostMedia();
             resetPeerConnection();
         }
+
+        if (data.type === "camera-off") {
+            remoteVideo.classList.add("hidden");
+            if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
+        }
+
+        if (data.type === "camera-on") {
+            remoteVideo.classList.remove("hidden");
+            if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.add("hidden");
+        }
     };
 }
 
@@ -113,20 +123,36 @@ function resetPeerConnection() {
         remoteVideo.srcObject = stream;
         callStatus.textContent = "Receiving client stream";
 
-        // Check if the stream has a video track — show video or avatar
-        const hasVideoTrack = stream.getVideoTracks().length > 0;
-        if (hasVideoTrack) {
-            remoteVideo.classList.remove("hidden");
-            if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.add("hidden");
-        }
+        const handleVideoTrack = (track) => {
+            if (track.kind === "video") {
+                // Initial check: if muted, hide video, show avatar. Otherwise show video.
+                if (track.muted || !track.enabled) {
+                    remoteVideo.classList.add("hidden");
+                    if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
+                } else {
+                    remoteVideo.classList.remove("hidden");
+                    if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.add("hidden");
+                }
 
-        // Listen for tracks being added/removed
-        stream.onaddtrack = (e) => {
-            if (e.track.kind === "video") {
-                remoteVideo.classList.remove("hidden");
-                if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.add("hidden");
+                track.onmute = () => {
+                    remoteVideo.classList.add("hidden");
+                    if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
+                };
+
+                track.onunmute = () => {
+                    remoteVideo.classList.remove("hidden");
+                    if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.add("hidden");
+                };
             }
         };
+
+        // Listen for new tracks
+        stream.getVideoTracks().forEach(handleVideoTrack);
+
+        stream.onaddtrack = (e) => {
+            handleVideoTrack(e.track);
+        };
+        
         stream.onremovetrack = (e) => {
             if (e.track.kind === "video" && stream.getVideoTracks().length === 0) {
                 remoteVideo.classList.add("hidden");
