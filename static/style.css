@@ -26,6 +26,7 @@
     --call-btn-bg: #6BE882;
     /* green call button              */
     --shadow: 0 4px 4px rgba(0, 0, 0, 0.10);
+    --big-shadow: 4px 8px 8px rgba(0, 0, 0, 0.10);
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -128,83 +129,153 @@ video.hidden {
 /* ═══════════════════════════════════════════════════════════════════
    LOGIN SCREEN
    ───────────────────────────────────────────────────────────────── */
-.login-header {
-    background: var(--header-bg);
-    border-radius: 0;
-    padding: 0 40px;
-    height: 60px;
-    box-sizing: border-box;
-    width: 100vw;
-    margin: 0;
+
+/* Center card on page */
+body.login-page {
     display: flex;
+    justify-content: center;
     align-items: center;
+    min-height: 100vh;
+}
+
+body.login-page main {
+    width: auto;
+    padding: 32px 16px;
+    margin: 0;
 }
 
 .login-screen {
-    display: grid;
-    min-height: calc(100vh - 124px);
-    place-items: center;
+    display: block;
 }
 
+/* ── Card shell ── */
 .login-panel {
-    display: grid;
-    width: min(100%, 380px);
-    gap: 12px;
-    padding: 24px;
-    background: white;
-    border: 1px solid #d4bfec;
+    display: flex;
+    flex-direction: column;
+    width: min(100vw - 32px, 400px);
+    padding: 0;
+    gap: 0;
+    background: var(--page-bg);
+    border: 2px solid var(--display-border);
     border-radius: 20px;
-    box-shadow: var(--shadow);
+    box-shadow: var(--big-shadow);
+    overflow: hidden;
 }
 
-.login-panel h1 {
-    color: var(--accent);
+/* ── Purple card header ── */
+.login-card-header {
+    background: var(--header-bg);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
 }
 
-.login-panel p {
-    color: var(--text-sub);
+.login-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.30);
+    flex-shrink: 0;
+}
+
+.login-card-header h1 {
+    font-size: 36px;
+    color: #ffffff;
+    font-style: italic;
+    font-weight: 700;
+    margin: 0 0 2px 0;
+}
+
+.login-subtitle {
+    font-size: 16px;
+    color: rgba(255, 255, 255, 0.75);
+    font-style: italic;
+    font-weight: 600;
+    margin: 0;
+}
+
+/* ── Card body ── */
+.login-card-body {
+    padding: 20px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* ── Labels ── */
+.login-panel label {
+    font-size: 16px;
     font-weight: 600;
     font-style: italic;
-}
-
-.login-panel label {
     color: var(--accent);
 }
 
+/* ── Inputs ── */
 .login-panel input {
+    font-size: 16px;
     border-radius: 10px;
     border: 2px solid var(--display-border);
-    background: #f5f0fc;
+    background: var(--numpad-btn-bg);
     color: var(--accent);
     outline: none;
+    margin-bottom: 2px;
 }
 
 .login-panel input:focus {
     box-shadow: 0 0 0 2px var(--header-bg);
 }
 
-.login-panel button {
+/* ── Forgot password ── */
+.forgot-password {
+    text-align: right;
+    font-size: 16px;
+    font-style: italic;
+    font-weight: 600;
+    color: var(--numpad-bg);
+    margin: 0;
+}
+
+/* ── Error message ── */
+.error {
+    font-size: 12px;
+    font-style: italic;
+    font-weight: 600;
+    min-height: 16px;
+    margin: 0;
+    color: var(--contact-avatar-bg) !important;
+}
+
+/* ── Log in button ── */
+.login-panel button[type="submit"] {
+    font-size: 24px;
+    font-style: italic;
+    font-weight: 700;
     background: var(--accent);
     color: #ffffff;
-    font-weight: 600;
     border-radius: 10px;
     border: none;
-    transition: background 0.15s ease, transform 0.1s ease;
+    padding: 10px;
     box-shadow: var(--shadow);
+    transition: background 0.1s ease, transform 0.08s ease;
 }
 
-.login-panel button:hover {
-    background: #8e58d3;
+.login-panel button[type="submit"]:hover:not(:disabled) {
+    background: var(--header-bg);
 }
 
-.login-panel button:active {
-    transform: scale(0.98);
+.login-panel button[type="submit"]:active {
+    transform: scale(0.95);
 }
 
-.error {
-    min-height: 20px;
-    margin-bottom: 0;
-    color: #b91c1c !important;
+/* ── Sign up line ── */
+.signup-text {
+    font-size: 12px;
+    font-style: italic;
+    font-weight: 600;
+    color: var(--numpad-bg);
+    text-align: center;
+    margin: 4px 0 0 0;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
