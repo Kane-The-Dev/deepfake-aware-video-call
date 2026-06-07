@@ -86,6 +86,8 @@ function startConnection() {
             currentCallingContact = null;
             stopHostMedia();
             resetPeerConnection();
+            const remoteMute = document.querySelector("#remoteMuteIndicator");
+            if (remoteMute) remoteMute.classList.add("muted");
         }
 
         if (data.type === "camera-off") {
@@ -96,6 +98,16 @@ function startConnection() {
         if (data.type === "camera-on") {
             remoteVideo.classList.remove("hidden");
             if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.add("hidden");
+        }
+
+        if (data.type === "mic-off") {
+            const remoteMute = document.querySelector("#remoteMuteIndicator");
+            if (remoteMute) remoteMute.classList.add("muted");
+        }
+
+        if (data.type === "mic-on") {
+            const remoteMute = document.querySelector("#remoteMuteIndicator");
+            if (remoteMute) remoteMute.classList.remove("muted");
         }
     };
 }
@@ -240,6 +252,11 @@ function stopHostMedia() {
     if (placeholder) {
         placeholder.classList.remove("hidden");
     }
+
+    const localMute = document.querySelector("#localMuteIndicator");
+    if (localMute) localMute.classList.add("muted");
+    const remoteMute = document.querySelector("#remoteMuteIndicator");
+    if (remoteMute) remoteMute.classList.add("muted");
 }
 
 hostCameraButton.addEventListener("click", async () => {
@@ -270,6 +287,7 @@ hostCameraButton.addEventListener("click", async () => {
 });
 
 hostMicButton.addEventListener("click", async () => {
+    const localMute = document.querySelector("#localMuteIndicator");
     if (hasMic) {
         if (localAudioTrack) {
             localAudioTrack.stop();
@@ -278,6 +296,7 @@ hostMicButton.addEventListener("click", async () => {
         }
         hasMic = false;
         hostMicButton.textContent = "Turn On Mic";
+        if (localMute) localMute.classList.add("muted");
     } else {
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
@@ -285,6 +304,7 @@ hostMicButton.addEventListener("click", async () => {
             previewStream.addTrack(localAudioTrack);
             hasMic = true;
             hostMicButton.textContent = "Turn Off Mic";
+            if (localMute) localMute.classList.remove("muted");
         } catch (err) {
             console.error("Error starting host mic:", err);
         }

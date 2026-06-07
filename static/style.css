@@ -81,6 +81,16 @@ video {
     border-radius: 8px;
 }
 
+video.hidden {
+    display: block !important;
+    position: absolute;
+    width: 0 !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none;
+}
+
 .hidden {
     display: none !important;
 }
@@ -418,4 +428,23 @@ video {
     color: #cbd5e1;
     font-size: 18px;
     font-weight: 600;
+}
+
+/* Mute Indicator Styles */
+.mute-indicator {
+    position: absolute;
+    bottom: 16px;
+    right: 16px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid white;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+    background-color: #10b981; /* Green for active/unmuted */
+    z-index: 10;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.mute-indicator.muted {
+    background-color: #ef4444; /* Red for muted */
 }

@@ -127,6 +127,7 @@ function stopLocalMedia() {
     micButton.textContent = "Turn On Mic";
 
     showAvatar();
+    updateMuteIndicator(true);
 }
 
 // --- Close call ---
@@ -208,6 +209,18 @@ cameraButton.addEventListener("click", async () => {
 
 // --- Mic toggle ---
 
+const muteIndicator = document.querySelector("#muteIndicator");
+
+function updateMuteIndicator(isMuted) {
+    if (muteIndicator) {
+        if (isMuted) {
+            muteIndicator.classList.add("muted");
+        } else {
+            muteIndicator.classList.remove("muted");
+        }
+    }
+}
+
 micButton.addEventListener("click", async () => {
     if (hasMic) {
         // Turn OFF mic
@@ -220,9 +233,14 @@ micButton.addEventListener("click", async () => {
             try { await audioSender.replaceTrack(null); } catch (e) { /* ignore */ }
         }
 
+        if (isConnected && socket && socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ type: "mic-off" }));
+        }
+
         hasMic = false;
         micButton.textContent = "Turn On Mic";
         statusText.textContent = "Microphone turned off";
+        updateMuteIndicator(true);
     } else {
         // Turn ON mic
         try {
@@ -237,9 +255,14 @@ micButton.addEventListener("click", async () => {
                 await sendOffer();
             }
 
+            if (isConnected && socket && socket.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({ type: "mic-on" }));
+            }
+
             hasMic = true;
             micButton.textContent = "Turn Off Mic";
             statusText.textContent = "Microphone is ready";
+            updateMuteIndicator(false);
         } catch (err) {
             console.error("Error starting mic:", err);
             statusText.textContent = "Failed to access microphone";
@@ -266,6 +289,7 @@ connectButton.addEventListener("click", async () => {
 
     if (socket && socket.readyState === WebSocket.OPEN) {
         socket.send(JSON.stringify({ type: hasCamera ? "camera-on" : "camera-off" }));
+        socket.send(JSON.stringify({ type: hasMic ? "mic-on" : "mic-off" }));
     }
 
     isConnected = true;
