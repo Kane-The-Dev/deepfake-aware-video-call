@@ -1,3 +1,36 @@
+/* ═══════════════════════════════════════════════════════════════════
+   DESIGN TOKENS
+   ─────────────────────────────────────────────────────────────────
+   Change these variables to re-theme the entire dashboard at once.
+═══════════════════════════════════════════════════════════════════ */
+:root {
+    --page-bg: #EFEBF6;
+    /* lavender page background       */
+    --header-bg: #BA8BF5;
+    /* purple header bar              */
+    --numpad-bg: #C6BADE;
+    /* muted-purple numpad container  */
+    --numpad-btn-bg: #EFEBF6;
+    /* very-light-lavender key faces  */
+    --contact-card-bg: #EFEBF6;
+    --contact-avatar-bg: #ef7171;
+    /* coral avatar circles           */
+    --accent: #7445AF;
+    /* dark-purple headings / names   */
+    --text-sub: #BA8BF5;
+    /* muted phone / subtitle text    */
+    --search-bg: #C6BADE;
+    /* search-bar fill                */
+    --display-border: #7445AF;
+    /* numpad input border            */
+    --call-btn-bg: #6BE882;
+    /* green call button              */
+    --shadow: 0 4px 4px rgba(0, 0, 0, 0.10);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   BASE RESET
+═══════════════════════════════════════════════════════════════════ */
 * {
     box-sizing: border-box;
 }
@@ -6,8 +39,9 @@ body {
     margin: 0;
     min-height: 100vh;
     font-family: Arial, sans-serif;
-    background: #eef2f6;
+    background: var(--page-bg);
     color: #1d2733;
+    overflow-x: hidden;
 }
 
 main {
@@ -36,11 +70,7 @@ input {
     font: inherit;
 }
 
-button,
-input {
-    font: inherit;
-}
-
+/* Global button defaults (call screen uses these) */
 button {
     min-height: 44px;
     border: 0;
@@ -95,9 +125,24 @@ video.hidden {
     display: none !important;
 }
 
+/* ═══════════════════════════════════════════════════════════════════
+   LOGIN SCREEN
+   ───────────────────────────────────────────────────────────────── */
+.login-header {
+    background: var(--header-bg);
+    border-radius: 0;
+    padding: 0 40px;
+    height: 60px;
+    box-sizing: border-box;
+    width: 100vw;
+    margin: 0;
+    display: flex;
+    align-items: center;
+}
+
 .login-screen {
     display: grid;
-    min-height: calc(100vh - 64px);
+    min-height: calc(100vh - 124px);
     place-items: center;
 }
 
@@ -107,13 +152,53 @@ video.hidden {
     gap: 12px;
     padding: 24px;
     background: white;
-    border: 1px solid #dbe3ec;
-    border-radius: 8px;
-    box-shadow: 0 12px 30px rgb(15 23 42 / 0.08);
+    border: 1px solid #d4bfec;
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+}
+
+.login-panel h1 {
+    color: var(--accent);
 }
 
 .login-panel p {
-    color: #516173;
+    color: var(--text-sub);
+    font-weight: 600;
+    font-style: italic;
+}
+
+.login-panel label {
+    color: var(--accent);
+}
+
+.login-panel input {
+    border-radius: 10px;
+    border: 2px solid var(--display-border);
+    background: #f5f0fc;
+    color: var(--accent);
+    outline: none;
+}
+
+.login-panel input:focus {
+    box-shadow: 0 0 0 2px var(--header-bg);
+}
+
+.login-panel button {
+    background: var(--accent);
+    color: #ffffff;
+    font-weight: 600;
+    border-radius: 10px;
+    border: none;
+    transition: background 0.15s ease, transform 0.1s ease;
+    box-shadow: var(--shadow);
+}
+
+.login-panel button:hover {
+    background: #8e58d3;
+}
+
+.login-panel button:active {
+    transform: scale(0.98);
 }
 
 .error {
@@ -122,11 +207,17 @@ video.hidden {
     color: #b91c1c !important;
 }
 
+/* ═══════════════════════════════════════════════════════════════════
+   APP SCREEN WRAPPER
+═══════════════════════════════════════════════════════════════════ */
 .app-screen {
     display: grid;
     gap: 24px;
 }
 
+/* ═══════════════════════════════════════════════════════════════════
+   TOP BAR — CALL SCREEN (base, unchanged)
+═══════════════════════════════════════════════════════════════════ */
 .topbar {
     display: flex;
     align-items: center;
@@ -139,27 +230,463 @@ video.hidden {
     color: #516173;
 }
 
+/* ═══════════════════════════════════════════════════════════════════
+   TOP BAR — DASHBOARD OVERRIDE
+   ─────────────────────────────────────────────────────────────────
+   Tip: to make this bar truly full-viewport-width, move the
+   <header class="topbar"> outside of <main> in app.html and add:
+       width: 100vw;  padding-inline: 24px;
+   to this rule instead.
+═══════════════════════════════════════════════════════════════════ */
+#dashboardScreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--page-bg);
+    gap: 0;
+}
+
+#dashboardScreen .topbar {
+    background: var(--header-bg);
+    border-radius: 0;
+    padding: 0 40px;
+    height: 60px;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+}
+
+/* Logo circle placeholder (left side of header)
+   ─────────────────────────────────────────────
+   To use your own logo: replace the empty <div class="topbar-logo">
+   with <img class="topbar-logo" src="logo.png" alt="Logo">
+   and remove the background / border-radius from this rule.          */
+.topbar-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.30);
+    flex-shrink: 0;
+}
+
+/* Status line — hidden on dashboard, still in DOM for JS hooks */
+.status-hidden {
+    display: none;
+}
+
+/* Welcome text */
+.welcome-label {
+    font-size: 18px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.85);
+}
+
 .user-name {
+    color: #ffffff;
     font-weight: 700;
 }
 
+/* User-container row (welcome text + action button) */
 .user-container {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
 }
 
-.user-container button {
+/* Action / logout icon button (top-right square placeholder)
+   ─────────────────────────────────────────────────────────
+   Replace the inner <div class="topbar-action-icon"> with an <img>
+   to use your own icon.                                               */
+#dashboardScreen .user-container button,
+.topbar-action-btn {
+    width: 38px;
     min-height: 38px;
-    padding: 8px 12px;
+    padding: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.30);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }
 
-@media (max-width: 720px) {
-    .user-container button {
-        width: auto;
-    }
+#dashboardScreen .user-container button:hover:not(:disabled),
+.topbar-action-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.45);
 }
 
+/* Inner placeholder div — remove once you swap to a real <img> */
+.topbar-action-icon {
+    width: 18px;
+    height: 18px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.50);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   DASHBOARD TWO-COLUMN LAYOUT
+═══════════════════════════════════════════════════════════════════ */
+.host-dashboard {
+    display: grid;
+    grid-template-columns: 450px 1fr;
+    flex: 1;
+    height: calc(100vh - 60px);
+    width: 100%;
+    align-items: stretch;
+}
+
+.contacts-container {
+    background: #E2DBEF;
+    border-radius: 0;
+    padding: 24px;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.host-dashboard>section:last-of-type {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    background: var(--page-bg);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   CONTACTS SECTION
+═══════════════════════════════════════════════════════════════════ */
+
+/* Header row: "Contacts" h2 + search bar side by side */
+.contacts-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 40px;
+    margin-bottom: 10px;
+}
+
+.contacts-header h2 {
+    margin-bottom: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+}
+
+/* Search bar
+   ──────────
+   border-radius: 20px as specified */
+.search-bar {
+    flex: 1;
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: 14px;
+    font-weight: 600px;
+    font-style: italic;
+    background: var(--search-bg);
+    border: none;
+    border-radius: 20px;
+    color: var(--accent);
+    outline: none;
+    box-shadow: none;
+}
+
+.search-bar::placeholder {
+    color: var(--text-sub);
+}
+
+.search-bar:focus {
+    box-shadow: 0 0 0 2px var(--display-border);
+}
+
+/* Divider line below the contacts header row */
+.contacts-divider {
+    border: none;
+    border-top: 1.5px solid #d4bfec;
+    margin: 0 0 12px 0;
+}
+
+/* Scrollable contact list */
+.contact-list {
+    display: grid;
+    gap: 15px;
+    align-content: start;
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 6px;
+}
+
+/* Custom scrollbar */
+.contact-list::-webkit-scrollbar {
+    width: 5px;
+}
+
+.contact-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.contact-list::-webkit-scrollbar-thumb {
+    background: #bba3d6;
+    border-radius: 3px;
+}
+
+.contact-list::-webkit-scrollbar-thumb:hover {
+    background: #a08bc0;
+}
+
+/* Contact card container */
+.contact-card {
+    width: 100%;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    background: var(--contact-card-bg);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.contact-card:hover {
+    background: var(--contact-card-bg);
+    box-shadow: 0 6px 12px rgba(90, 31, 160, 0.12);
+    transform: translateY(-1px);
+}
+
+.contact-card-content {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1;
+    min-width: 0;
+}
+
+.contact-call-btn {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    border-radius: 50%;
+    background: var(--call-btn-bg);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.1s ease, transform 0.08s ease;
+    box-shadow: var(--shadow);
+    padding: 0;
+}
+
+.contact-call-btn:hover:not(:disabled) {
+    background: #22c55e;
+    transform: scale(1.05);
+}
+
+
+/* Avatar circle (coral, with initial letter)
+   ──────────────────────────────────────────
+   These are purely CSS-generated — no images needed.
+   The letter is set directly in the HTML as the div's text content. */
+.contact-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--contact-avatar-bg);
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: var(--shadow);
+}
+
+.contact-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+/* Contact name: font-size 24px as specified */
+.contact-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Contact phone: font-size 12px as specified */
+.contact-phone {
+    font-size: 12px;
+    color: var(--text-sub);
+    line-height: 1.2;
+    font-weight: 600;
+    font-style: italic;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   NUMPAD SECTION
+═══════════════════════════════════════════════════════════════════ */
+
+/* Outer container
+   ───────────────
+   border-radius: 20px as specified */
+.numpad-container {
+    background: var(--numpad-bg);
+    border-radius: 20px;
+    padding: 20px;
+    display: grid;
+    gap: 14px;
+    width: fit-content;
+}
+
+/* Display input row (input + backspace button) */
+.numpad-display-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 380px;
+}
+
+/* Display input field
+   ────────────────────
+   border-radius: 10px as specified */
+.numpad-display-input {
+    flex: 1;
+    min-height: 60px;
+    padding: 10px 14px;
+    font-size: 18px;
+    background: #f5f0fc;
+    border: 2px solid var(--display-border);
+    border-radius: 10px;
+    outline: none;
+    color: var(--accent);
+    box-shadow: none;
+    cursor: default;
+}
+
+/* Backspace button placeholder
+   ─────────────────────────────
+   To use your own icon: replace the inner <div class="numpad-backspace-icon">
+   with <img src="backspace.png" alt="Backspace"> and remove the
+   .numpad-backspace-icon rule below.                                  */
+.numpad-backspace-btn {
+    width: 60px;
+    min-height: 60px;
+    padding: 0;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.40);
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.numpad-backspace-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.60);
+}
+
+/* Inner placeholder — remove when using a real icon image */
+.numpad-backspace-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.55);
+}
+
+/* 4 × 3 digit grid
+   ─────────────────
+   border-radius: 10px per key as specified */
+.numpad {
+    display: grid;
+    grid-template-columns: repeat(3, 120px);
+    gap: 10px;
+}
+
+.numpad button {
+    width: 120px;
+    height: 60px;
+    min-height: 60px;
+    border-radius: 10px;
+    background: var(--numpad-btn-bg);
+    color: var(--accent);
+    font-size: 20px;
+    font-weight: 600;
+    border: none;
+    box-shadow: var(--shadow);
+    transition: background 0.1s ease, transform 0.08s ease;
+}
+
+.numpad button:hover:not(:disabled) {
+    background: #e4d9f5;
+}
+
+.numpad button:active {
+    transform: scale(0.95);
+}
+
+/* Call button row — uses the same 3-col grid so the button
+   sits naturally in column 2 (centred)                       */
+.numpad-call-row {
+    display: grid;
+    grid-template-columns: repeat(3, 120px);
+    gap: 10px;
+}
+
+/* Green call button
+   ──────────────────
+   border-radius: 10px as specified.
+   To use your own icon: replace the inner <div class="call-icon">
+   with <img src="call.png" alt="Call">.                             */
+.call-button {
+    grid-column: 2;
+    width: 120px;
+    height: 60px;
+    min-height: 60px;
+    border-radius: 10px;
+    background: var(--call-btn-bg);
+    border: none;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.1s ease, transform 0.08s ease;
+}
+
+.call-button:hover:not(:disabled) {
+    background: #22c55e;
+}
+
+.call-button:active {
+    transform: scale(0.95);
+}
+
+/* Inner placeholder — remove when using a real icon image */
+.call-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.60);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   CALL SCREEN — CONTROLS & SECONDARY BUTTON (unchanged)
+═══════════════════════════════════════════════════════════════════ */
 .controls {
     display: flex;
     flex-wrap: wrap;
@@ -175,73 +702,26 @@ video.hidden {
     background: #cbd5e1;
 }
 
-.host-dashboard {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.8fr);
-    gap: 24px;
-}
-
-.contact-list {
-    display: grid;
-    gap: 10px;
-}
-
-.contact-button {
-    width: 100%;
-    text-align: left;
-    color: #1d2733;
-    background: white;
-    border: 1px solid #d3dae3;
-}
-
-.contact-button:hover {
-    background: #f8fafc !important;
-}
-
-.numpad {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-}
-
-.numpad button {
-    color: #1d2733;
-    background: white;
-    border: 1px solid #d3dae3;
-}
-
+/* ═══════════════════════════════════════════════════════════════════
+   VIDEO LAYOUT (unchanged)
+═══════════════════════════════════════════════════════════════════ */
 .videos {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 24px;
 }
 
-@media (max-width: 720px) {
-    .topbar,
-    .host-dashboard,
-    .videos {
-        grid-template-columns: 1fr;
-    }
-
-    .topbar {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    button {
-        width: 100%;
-    }
-}
-
-/* Calling Panel Styles */
+/* ═══════════════════════════════════════════════════════════════════
+   CALLING PANEL OVERLAY (unchanged)
+═══════════════════════════════════════════════════════════════════ */
 .calling-panel-overlay {
     position: fixed;
     top: 0;
     left: 0;
     width: 100vw;
     height: 100vh;
-    background: rgba(15, 23, 42, 0.4); /* subtle dark backdrop */
-    backdrop-filter: blur(8px); /* glassmorphism blur */
+    background: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     display: flex;
     justify-content: center;
@@ -270,6 +750,7 @@ video.hidden {
         transform: scale(0.9);
         opacity: 0;
     }
+
     to {
         transform: scale(1);
         opacity: 1;
@@ -313,6 +794,7 @@ video.hidden {
         transform: scale(1);
         opacity: 1;
     }
+
     100% {
         transform: scale(1.6);
         opacity: 0;
@@ -324,19 +806,20 @@ video.hidden {
     font-weight: 700;
     color: #0f172a;
     margin-bottom: 8px;
+    margin-top: 16px;
 }
 
 .calling-text {
     font-size: 16px;
+    font-weight: 600px;
+    font-style: italic;
     color: #64748b;
     margin-bottom: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
 }
 
-/* Pulsing dot animation for "Calling..." */
 .calling-text::after {
     content: '';
     display: inline-block;
@@ -346,13 +829,29 @@ video.hidden {
 }
 
 @keyframes dots {
-    0%, 20% { content: ''; }
-    40% { content: '.'; }
-    60% { content: '..'; }
-    80%, 100% { content: '...'; }
+
+    0%,
+    20% {
+        content: '';
+    }
+
+    40% {
+        content: '.';
+    }
+
+    60% {
+        content: '..';
+    }
+
+    80%,
+    100% {
+        content: '...';
+    }
 }
 
-/* Close call button styling */
+/* ═══════════════════════════════════════════════════════════════════
+   DANGER BUTTON (calling panel close) (unchanged)
+═══════════════════════════════════════════════════════════════════ */
 .danger-button {
     width: 100%;
     min-height: 48px;
@@ -360,26 +859,26 @@ video.hidden {
     color: white;
     font-weight: 600;
     border-radius: 8px;
-    transition: all 0.2s ease;
-    box-shadow: 0 4px 6px -1px rgba(239, 68, 68, 0.2);
+    transition: background 0.1s ease, transform 0.08s ease;
+    box-shadow: var(--shadow);
 }
 
 .danger-button:hover:not(:disabled) {
     background: linear-gradient(135deg, #dc2626, #e11d48);
-    transform: translateY(-1px);
-    box-shadow: 0 10px 15px -3px rgba(239, 68, 68, 0.3);
 }
 
 .danger-button:active {
-    transform: translateY(0);
+    transform: scale(0.95);
 }
 
-/* Video container and avatar placeholders */
+/* ═══════════════════════════════════════════════════════════════════
+   VIDEO CONTAINER & AVATAR PLACEHOLDERS (unchanged)
+═══════════════════════════════════════════════════════════════════ */
 .video-container {
     position: relative;
     width: 100%;
     min-height: 260px;
-    background: #1e293b; /* sleek dark slate background */
+    background: #1e293b;
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     overflow: hidden;
@@ -430,7 +929,9 @@ video.hidden {
     font-weight: 600;
 }
 
-/* Mute Indicator Styles */
+/* ═══════════════════════════════════════════════════════════════════
+   MUTE INDICATOR (unchanged)
+═══════════════════════════════════════════════════════════════════ */
 .mute-indicator {
     position: absolute;
     bottom: 16px;
@@ -440,11 +941,59 @@ video.hidden {
     border-radius: 50%;
     border: 2px solid white;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
-    background-color: #10b981; /* Green for active/unmuted */
+    background-color: #10b981;
     z-index: 10;
     transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .mute-indicator.muted {
-    background-color: #ef4444; /* Red for muted */
+    background-color: #ef4444;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   RESPONSIVE — ≤ 720px
+═══════════════════════════════════════════════════════════════════ */
+@media (max-width: 720px) {
+
+    /* Dashboard header */
+    #dashboardScreen .topbar {
+        flex-wrap: wrap;
+    }
+
+    .user-container {
+        flex-wrap: wrap;
+    }
+
+    /* Stack contacts + numpad vertically */
+    .host-dashboard {
+        grid-template-columns: 1fr;
+    }
+
+    /* Stack call-screen videos vertically */
+    .videos {
+        grid-template-columns: 1fr;
+    }
+
+    /* Call screen topbar */
+    #callScreen .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    button {
+        width: 100%;
+    }
+
+    .contact-button {
+        width: 100%;
+    }
+
+    .numpad-backspace-btn,
+    .call-button {
+        width: auto;
+    }
+
+    .topbar-action-btn {
+        width: 38px;
+    }
 }

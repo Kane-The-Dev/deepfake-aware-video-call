@@ -10,8 +10,13 @@ const userName = document.querySelector("#userName");
 const statusText = document.querySelector("#status");
 const callStatus = document.querySelector("#callStatus");
 const callTitle = document.querySelector("#callTitle");
-const contactButtons = document.querySelectorAll(".contact-button");
+const contactCards = document.querySelectorAll(".contact-card");
+const contactSearch = document.querySelector("#contactSearch");
 const backButton = document.querySelector("#backButton");
+const numpadDisplay = document.querySelector("#numpadDisplay");
+const dialKeys = document.querySelectorAll(".numpad button");
+const backspaceBtn = document.querySelector("#backspaceButton");
+const dialButton = document.querySelector("#dialButton");
 const remoteVideo = document.querySelector("#remoteVideo");
 const localPreview = document.querySelector("#localPreview");
 const hostCameraButton = document.querySelector("#hostCameraButton");
@@ -186,17 +191,97 @@ function openCallScreen(contactName) {
     callScreen.classList.remove("hidden");
 }
 
-contactButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-        const contact = button.dataset.contact;
-        currentCallingContact = contact;
+contactCards.forEach((card) => {
+    // Click on card: print number to display
+    card.addEventListener("click", () => {
+        const number = card.dataset.number;
+        if (numpadDisplay) {
+            numpadDisplay.value = number;
+        }
+    });
 
-        callingContactName.textContent = contact;
-        callingAvatar.textContent = contact ? contact.charAt(0).toUpperCase() : "?";
+    // Click on call button: call immediately
+    const callBtn = card.querySelector(".contact-call-btn");
+    if (callBtn) {
+        callBtn.addEventListener("click", (event) => {
+            event.stopPropagation(); // Prevent printing the number to the display
+            const contact = card.dataset.contact;
+            currentCallingContact = contact;
 
-        callingPanel.classList.remove("hidden");
+            callingContactName.textContent = contact;
+            callingAvatar.textContent = contact ? contact.charAt(0).toUpperCase() : "?";
+
+            callingPanel.classList.remove("hidden");
+        });
+    }
+});
+
+// Search input filtering
+if (contactSearch) {
+    contactSearch.addEventListener("input", () => {
+        const query = contactSearch.value.toLowerCase().trim();
+        contactCards.forEach((card) => {
+            const name = (card.dataset.contact || "").toLowerCase();
+            const number = (card.dataset.number || "").toLowerCase();
+            if (name.includes(query) || number.includes(query)) {
+                card.classList.remove("hidden");
+            } else {
+                card.classList.add("hidden");
+            }
+        });
+    });
+}
+
+// Numpad key buttons click handling
+dialKeys.forEach((key) => {
+    key.addEventListener("click", () => {
+        if (numpadDisplay) {
+            numpadDisplay.value += key.textContent;
+        }
     });
 });
+
+// Backspace button click handling
+if (backspaceBtn) {
+    backspaceBtn.addEventListener("click", () => {
+        if (numpadDisplay) {
+            numpadDisplay.value = numpadDisplay.value.slice(0, -1);
+        }
+    });
+}
+
+// Green call button under numpad
+if (dialButton) {
+    dialButton.addEventListener("click", () => {
+        if (numpadDisplay) {
+            const number = numpadDisplay.value.trim();
+            if (number) {
+                // Check if number exists in contact list
+                let matchedContact = null;
+                const cleanNumber = number.replace(/\D/g, "");
+                for (const card of contactCards) {
+                    const cardNum = (card.dataset.number || "").replace(/\D/g, "");
+                    if (cardNum === cleanNumber) {
+                        matchedContact = card.dataset.contact;
+                        break;
+                    }
+                }
+
+                if (matchedContact) {
+                    currentCallingContact = matchedContact;
+                    callingContactName.textContent = matchedContact;
+                    callingAvatar.textContent = matchedContact ? matchedContact.charAt(0).toUpperCase() : "?";
+                } else {
+                    currentCallingContact = number;
+                    callingContactName.textContent = number;
+                    callingAvatar.textContent = "#";
+                }
+                callingPanel.classList.remove("hidden");
+            }
+        }
+    });
+}
+
 
 closeCallPanelButton.addEventListener("click", () => {
     if (socket && socket.readyState === WebSocket.OPEN) {

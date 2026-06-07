@@ -11,48 +11,143 @@
 <body>
     <main>
         <section id="dashboardScreen" class="app-screen">
+
+            <!-- ── TOP BAR ─────────────────────────────────────────────────────── -->
+            <!--
+                Full-width tip: to make the header span the full viewport,
+                move it outside <main> and give it width:100vw.
+                For now it fills the content container.
+            -->
             <header class="topbar">
-                <div>
-                    <h1>Host</h1>
-                    <p id="status">Disconnected</p>
-                </div>
+                <!--
+                    LOGO PLACEHOLDER (left circle)
+                    Swap the <div> for an <img src="your-logo.png" alt="Logo">
+                    when your asset is ready. Keep the .topbar-logo wrapper.
+                -->
+                <div class="topbar-logo" id="appLogo"></div>
+
+                <!-- status hook kept for JS — visually hidden on this screen -->
+                <p id="status" class="status-hidden">Disconnected</p>
+
                 <div class="user-container">
-                    <span id="userName" class="user-name"></span>
-                    <button id="logoutButton" class="secondary-button">Logout</button>
+                    <span class="welcome-label">Welcome,&nbsp;<span id="userName" class="user-name"></span></span>
+                    <!--
+                        ACTION ICON PLACEHOLDER (top-right square)
+                        Swap the inner <div class="topbar-action-icon"> for an
+                        <img src="your-icon.png" alt="Logout"> when ready.
+                    -->
+                    <button id="logoutButton" class="topbar-action-btn" title="Logout">
+                        <div class="topbar-action-icon"></div>
+                    </button>
                 </div>
             </header>
 
+            <!-- ── DASHBOARD BODY ──────────────────────────────────────────────── -->
             <div class="host-dashboard">
-                <section>
-                    <h2>Contacts</h2>
+
+                <!-- LEFT: Contacts -->
+                <section class="contacts-container">
+                    <div class="contacts-header">
+                        <h2>Contacts</h2>
+                        <input type="text" id="contactSearch" class="search-bar" placeholder="Search...">
+                    </div>
+                    <hr class="contacts-divider">
                     <div class="contact-list">
-                        <button class="contact-button" data-contact="Tuan Khang">Tuan Khang</button>
-                        <button class="contact-button" data-contact="Minh Tri">Minh Tri</button>
-                        <button class="contact-button" data-contact="Ngoc Khanh">Ngoc Khanh</button>
-                        <button class="contact-button" data-contact="24CNTN">24CNTN</button>
+                        <div class="contact-card" data-contact="Tuan Khang" data-number="0912345678">
+                            <div class="contact-card-content">
+                                <div class="contact-avatar">T</div>
+                                <div class="contact-info">
+                                    <span class="contact-name">Tuan Khang</span>
+                                    <span class="contact-phone">0912.345.678</span>
+                                </div>
+                            </div>
+                            <button class="contact-call-btn" title="Call Tuan Khang"></button>
+                        </div>
+                        <div class="contact-card" data-contact="Minh Tri" data-number="0913456789">
+                            <div class="contact-card-content">
+                                <div class="contact-avatar">M</div>
+                                <div class="contact-info">
+                                    <span class="contact-name">Minh Tri</span>
+                                    <span class="contact-phone">0913.456.789</span>
+                                </div>
+                            </div>
+                            <button class="contact-call-btn" title="Call Minh Tri"></button>
+                        </div>
+                        <div class="contact-card" data-contact="Ngoc Khanh" data-number="0914567890">
+                            <div class="contact-card-content">
+                                <div class="contact-avatar">N</div>
+                                <div class="contact-info">
+                                    <span class="contact-name">Ngoc Khanh</span>
+                                    <span class="contact-phone">0914.567.890</span>
+                                </div>
+                            </div>
+                            <button class="contact-call-btn" title="Call Ngoc Khanh"></button>
+                        </div>
+                        <div class="contact-card" data-contact="24CNTN" data-number="0915678901">
+                            <div class="contact-card-content">
+                                <div class="contact-avatar">2</div>
+                                <div class="contact-info">
+                                    <span class="contact-name">24CNTN</span>
+                                    <span class="contact-phone">0915.678.901</span>
+                                </div>
+                            </div>
+                            <button class="contact-call-btn" title="Call 24CNTN"></button>
+                        </div>
                     </div>
                 </section>
 
+                <!-- RIGHT: Numpad -->
                 <section>
-                    <h2>Numpad</h2>
-                    <div class="numpad">
-                        <button>1</button>
-                        <button>2</button>
-                        <button>3</button>
-                        <button>4</button>
-                        <button>5</button>
-                        <button>6</button>
-                        <button>7</button>
-                        <button>8</button>
-                        <button>9</button>
-                        <button>*</button>
-                        <button>0</button>
-                        <button>#</button>
+                    <div class="numpad-container">
+
+                        <!-- Display input + backspace -->
+                        <div class="numpad-display-row">
+                            <input type="text" id="numpadDisplay" class="numpad-display-input" readonly placeholder="">
+                            <!--
+                                BACKSPACE PLACEHOLDER (small square right of input)
+                                Swap the inner <div class="numpad-backspace-icon"> for an
+                                <img src="your-backspace-icon.png" alt="Backspace"> when ready.
+                            -->
+                            <button class="numpad-backspace-btn" id="backspaceButton" title="Backspace">
+                                <div class="numpad-backspace-icon"></div>
+                            </button>
+                        </div>
+
+                        <!-- 4 × 3 digit grid -->
+                        <div class="numpad">
+                            <button>1</button>
+                            <button>2</button>
+                            <button>3</button>
+                            <button>4</button>
+                            <button>5</button>
+                            <button>6</button>
+                            <button>7</button>
+                            <button>8</button>
+                            <button>9</button>
+                            <button>*</button>
+                            <button>0</button>
+                            <button>#</button>
+                        </div>
+
+                        <!-- Call button row (centred in the 3-column grid) -->
+                        <div class="numpad-call-row">
+                            <!--
+                                CALL ICON PLACEHOLDER (green button)
+                                Swap the inner <div class="call-icon"> for an
+                                <img src="your-call-icon.png" alt="Call"> when ready.
+                            -->
+                            <button class="call-button" id="dialButton">
+                                <div class="call-icon"></div>
+                            </button>
+                        </div>
+
                     </div>
                 </section>
+
             </div>
         </section>
 
+        <!-- ── CALL SCREEN (unchanged) ─────────────────────────────────────────── -->
         <section id="callScreen" class="app-screen hidden">
             <header class="topbar">
                 <div>
@@ -95,7 +190,7 @@
         </section>
     </main>
 
-    <!-- Calling Panel Overlay -->
+    <!-- Calling Panel Overlay (unchanged) -->
     <div id="callingPanel" class="calling-panel-overlay hidden">
         <div class="calling-panel-card">
             <div class="avatar-container">
