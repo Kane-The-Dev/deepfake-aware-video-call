@@ -6,23 +6,24 @@
 :root {
     --page-bg: #EFEBF6;
     /* lavender page background       */
-    --header-bg: #BA8BF5;
-    /* purple header bar              */
-    --numpad-bg: #C6BADE;
-    /* muted-purple numpad container  */
+    --contact-card-bg: #EFEBF6;
+    /* lavender card background       */
     --numpad-btn-bg: #EFEBF6;
     /* very-light-lavender key faces  */
-    --contact-card-bg: #EFEBF6;
-    --contact-avatar-bg: #ef7171;
-    /* coral avatar circles           */
-    --accent: #7445AF;
-    /* dark-purple headings / names   */
+    --numpad-bg: #E2DBEF;
+    /* muted-purple numpad container  */
+    --search-bg: #bcaddc;
+    /* search-bar fill                */
+    --header-bg: #BA8BF5;
+    /* purple header bar              */
     --text-sub: #BA8BF5;
     /* muted phone / subtitle text    */
-    --search-bg: #C6BADE;
-    /* search-bar fill                */
+    --accent: #7445AF;
+    /* dark-purple headings / names   */
     --display-border: #7445AF;
     /* numpad input border            */
+    --contact-avatar-bg: #ef7171;
+    /* coral avatar circles           */
     --call-btn-bg: #6BE882;
     /* green call button              */
     --shadow: 0 4px 4px rgba(0, 0, 0, 0.10);
@@ -419,23 +420,216 @@ body.login-page main {
     align-items: stretch;
 }
 
-.contacts-container {
-    background: #E2DBEF;
+/* ── LEFT PANEL: unified wrapper for both contacts and numpad views ── */
+.left-panel {
+    background: var(--numpad-bg);
     border-radius: 0;
-    padding: 24px;
     box-shadow: var(--side-shadow);
     display: flex;
     flex-direction: column;
     height: 100%;
     z-index: 1;
+    overflow: hidden;
 }
 
-.host-dashboard>section:last-of-type {
+.left-panel-top {
+    padding: 16px 24px;
+    flex-shrink: 0;
+    height: 72px;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+}
+
+.left-panel-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 0;
+}
+
+/* ── CONTACTS CONTAINER: content area inside the left panel ── */
+.contacts-container {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+    padding: 0 24px;
+}
+
+/* ── NUMPAD VIEW: centres the numpad widget inside the left panel ── */
+.numpad-view {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 40px;
+    flex: 1;
+    overflow: hidden;
+}
+
+/* ── LEFT PANEL TAB BAR ── */
+.left-panel-tabs {
+    display: flex;
+    align-items: center;
+    height: 48px;
+    flex-shrink: 0;
+    border-top: 2px solid var(--accent);
+    background: var(--search-bg);
+}
+
+.tab-btn {
+    flex: 1;
+    height: 100%;
+    min-height: unset;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    color: var(--accent);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.1s ease;
+}
+
+.tab-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.tab-active {
+    color: var(--page-bg);
+}
+
+.tab-separator {
+    width: 1.5px;
+    height: 30px;
+    background: var(--accent);
+    flex-shrink: 0;
+}
+
+/* ── CHAT PANEL: right-side panel with contact header + messages + input ── */
+.chat-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
     background: var(--page-bg);
+    overflow: hidden;
+}
+
+.chat-contact-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    flex-shrink: 0;
+    height: 72px;
+    box-sizing: border-box;
+}
+
+/* Override coral avatar colour for the chat header */
+.chat-avatar-circle {
+    background: var(--numpad-bg);
+}
+
+.chat-header-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.chat-header-action-btn {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    border-radius: 50%;
+    background: var(--numpad-bg);
+    border: none;
+    padding: 0;
+    flex-shrink: 0;
+    transition: background 0.1s ease, transform 0.08s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.chat-header-action-btn:hover:not(:disabled) {
+    background: #bba3d6;
+    transform: scale(1.05);
+}
+
+.chat-header-action-btn.call-action-btn {
+    background: var(--call-btn-bg);
+}
+
+.chat-header-action-btn.call-action-btn:hover:not(:disabled) {
+    background: #22c55e;
+}
+
+.chat-header-action-btn img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+    transform: rotate(-135deg);
+}
+
+/* Divider inside chat panel — flush with no bottom margin */
+.chat-panel .contacts-divider {
+    margin-bottom: 0;
+}
+
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 24px;
+}
+
+.chat-input-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 24px;
+    flex-shrink: 0;
+}
+
+.chat-input {
+    flex: 1;
+    min-height: 50px;
+    padding: 10px 20px;
+    font-size: 16px;
+    background: #f5f0fc;
+    border: 2px solid var(--display-border);
+    border-radius: 25px;
+    outline: none;
+    color: var(--accent);
+    box-shadow: none;
+    width: auto;
+}
+
+.chat-input::placeholder {
+    color: var(--text-sub);
+}
+
+.chat-input:focus {
+    box-shadow: 0 0 0 2px var(--header-bg);
+}
+
+/* Circular send button */
+.chat-send-btn {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    border-radius: 50%;
+    background: var(--numpad-bg);
+    border: none;
+    padding: 0;
+    flex-shrink: 0;
+    transition: background 0.1s ease, transform 0.08s ease;
+    box-shadow: var(--shadow);
+}
+
+.chat-send-btn:hover:not(:disabled) {
+    background: #bba3d6;
+    transform: scale(1.05);
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -448,7 +642,9 @@ body.login-page main {
     align-items: center;
     justify-content: space-between;
     gap: 40px;
-    margin-bottom: 10px;
+    margin-bottom: 0;
+    height: 40px;
+    width: 100%;
 }
 
 .contacts-header h2 {
@@ -509,8 +705,11 @@ body.login-page main {
 /* Divider line below the contacts header row */
 .contacts-divider {
     border: none;
-    border-top: 1.5px solid #d4bfec;
+    border-top: 2px solid var(--accent);
     margin: 0 0 12px 0;
+    width: calc(100% - 48px);
+    align-self: center;
+    flex-shrink: 0;
 }
 
 /* Scrollable contact list */
@@ -521,6 +720,7 @@ body.login-page main {
     flex: 1;
     overflow-y: auto;
     padding-right: 6px;
+    padding-top: 8px;
 }
 
 /* Custom scrollbar */
@@ -660,6 +860,7 @@ body.login-page main {
     display: grid;
     gap: 14px;
     width: fit-content;
+    margin-top: -56px;
 }
 
 /* Display input row (input + backspace button) */
@@ -1065,7 +1266,7 @@ body.login-page main {
         flex-wrap: wrap;
     }
 
-    /* Stack contacts + numpad vertically */
+    /* Stack left panel + chat panel vertically */
     .host-dashboard {
         grid-template-columns: 1fr;
     }
@@ -1096,5 +1297,12 @@ body.login-page main {
 
     .topbar-action-btn {
         width: 38px;
+    }
+
+    /* Keep tab buttons their natural width on mobile */
+    .tab-btn,
+    .chat-header-action-btn,
+    .chat-send-btn {
+        width: auto;
     }
 }

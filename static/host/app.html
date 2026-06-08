@@ -45,96 +45,151 @@
             <!-- ── DASHBOARD BODY ──────────────────────────────────────────────── -->
             <div class="host-dashboard">
 
-                <!-- LEFT: Contacts -->
-                <section class="contacts-container">
-                    <div class="contacts-header">
-                        <h2>Contacts</h2>
-                        <div class="search-wrapper">
-                            <img src="../resources/Search icon.png" alt="Search" class="search-icon">
-                            <input type="text" id="contactSearch" class="search-bar" placeholder="Search...">
+                <!-- LEFT PANEL: contacts + numpad, toggled by tabs -->
+                <section class="left-panel">
+
+                    <!-- Panel title (JS updates text when switching tabs) -->
+                    <div class="left-panel-top">
+                        <div class="contacts-header">
+                            <h2 class="left-panel-title" id="leftPanelTitle">Numpad</h2>
+                            <div class="search-wrapper hidden" id="searchWrapper">
+                                <img src="../resources/Search icon.png" alt="Search" class="search-icon">
+                                <input type="text" id="contactSearch" class="search-bar" placeholder="Search...">
+                            </div>
                         </div>
                     </div>
                     <hr class="contacts-divider">
-                    <div class="contact-list">
-                        <div class="contact-card" data-contact="Tuan Khang" data-number="0912345678">
-                            <div class="contact-card-content">
-                                <div class="contact-avatar">T</div>
-                                <div class="contact-info">
-                                    <span class="contact-name">Tuan Khang</span>
-                                    <span class="contact-phone">0912.345.678</span>
+
+                    <!-- CONTACTS VIEW (hidden by default) -->
+                    <div class="contacts-container hidden" id="contactsView">
+                        <div class="contact-list">
+                            <div class="contact-card" data-contact="Tuan Khang" data-number="0912345678">
+                                <div class="contact-card-content">
+                                    <div class="contact-avatar">T</div>
+                                    <div class="contact-info">
+                                        <span class="contact-name">Tuan Khang</span>
+                                        <span class="contact-phone">0912.345.678</span>
+                                    </div>
                                 </div>
+                                <button class="contact-call-btn" title="Call Tuan Khang"><img
+                                        src="../resources/Call icon.png" alt="Call"></button>
                             </div>
-                            <button class="contact-call-btn" title="Call Tuan Khang"><img src="../resources/Call icon.png" alt="Call"></button>
-                        </div>
-                        <div class="contact-card" data-contact="Minh Tri" data-number="0913456789">
-                            <div class="contact-card-content">
-                                <div class="contact-avatar">M</div>
-                                <div class="contact-info">
-                                    <span class="contact-name">Minh Tri</span>
-                                    <span class="contact-phone">0913.456.789</span>
+                            <div class="contact-card" data-contact="Minh Tri" data-number="0913456789">
+                                <div class="contact-card-content">
+                                    <div class="contact-avatar">M</div>
+                                    <div class="contact-info">
+                                        <span class="contact-name">Minh Tri</span>
+                                        <span class="contact-phone">0913.456.789</span>
+                                    </div>
                                 </div>
+                                <button class="contact-call-btn" title="Call Minh Tri"><img
+                                        src="../resources/Call icon.png" alt="Call"></button>
                             </div>
-                            <button class="contact-call-btn" title="Call Minh Tri"><img src="../resources/Call icon.png" alt="Call"></button>
-                        </div>
-                        <div class="contact-card" data-contact="Ngoc Khanh" data-number="0914567890">
-                            <div class="contact-card-content">
-                                <div class="contact-avatar">N</div>
-                                <div class="contact-info">
-                                    <span class="contact-name">Ngoc Khanh</span>
-                                    <span class="contact-phone">0914.567.890</span>
+                            <div class="contact-card" data-contact="Ngoc Khanh" data-number="0914567890">
+                                <div class="contact-card-content">
+                                    <div class="contact-avatar">N</div>
+                                    <div class="contact-info">
+                                        <span class="contact-name">Ngoc Khanh</span>
+                                        <span class="contact-phone">0914.567.890</span>
+                                    </div>
                                 </div>
+                                <button class="contact-call-btn" title="Call Ngoc Khanh"><img
+                                        src="../resources/Call icon.png" alt="Call"></button>
                             </div>
-                            <button class="contact-call-btn" title="Call Ngoc Khanh"><img src="../resources/Call icon.png" alt="Call"></button>
-                        </div>
-                        <div class="contact-card" data-contact="24CNTN" data-number="0915678901">
-                            <div class="contact-card-content">
-                                <div class="contact-avatar">2</div>
-                                <div class="contact-info">
-                                    <span class="contact-name">24CNTN</span>
-                                    <span class="contact-phone">0915.678.901</span>
+                            <div class="contact-card" data-contact="24CNTN" data-number="0915678901">
+                                <div class="contact-card-content">
+                                    <div class="contact-avatar">2</div>
+                                    <div class="contact-info">
+                                        <span class="contact-name">24CNTN</span>
+                                        <span class="contact-phone">0915.678.901</span>
+                                    </div>
                                 </div>
+                                <button class="contact-call-btn" title="Call 24CNTN"><img
+                                        src="../resources/Call icon.png" alt="Call"></button>
                             </div>
-                            <button class="contact-call-btn" title="Call 24CNTN"><img src="../resources/Call icon.png" alt="Call"></button>
                         </div>
                     </div>
+
+                    <!-- NUMPAD VIEW (visible by default) -->
+                    <div class="numpad-view" id="numpadView">
+                        <div class="numpad-container">
+
+                            <!-- Display input + backspace -->
+                            <div class="numpad-display-row">
+                                <input type="text" id="numpadDisplay" class="numpad-display-input" readonly
+                                    placeholder="">
+                                <button class="numpad-backspace-btn" id="backspaceButton" title="Backspace">
+                                    <img src="../resources/Backspace icon.png" alt="Backspace">
+                                </button>
+                            </div>
+
+                            <!-- 4 × 3 digit grid -->
+                            <div class="numpad">
+                                <button>1</button>
+                                <button>2</button>
+                                <button>3</button>
+                                <button>4</button>
+                                <button>5</button>
+                                <button>6</button>
+                                <button>7</button>
+                                <button>8</button>
+                                <button>9</button>
+                                <button>*</button>
+                                <button>0</button>
+                                <button>#</button>
+                            </div>
+
+                            <!-- Call button row (centred in the 3-column grid) -->
+                            <div class="numpad-call-row">
+                                <button class="call-button" id="dialButton">
+                                    <img src="../resources/Call icon.png" alt="Call">
+                                </button>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- BOTTOM TAB BAR -->
+                    <div class="left-panel-tabs">
+                        <button class="tab-btn" id="tabContacts">Contacts</button>
+                        <div class="tab-separator"></div>
+                        <button class="tab-btn tab-active" id="tabNumpad">Numpad</button>
+                    </div>
+
                 </section>
 
-                <!-- RIGHT: Numpad -->
-                <section>
-                    <div class="numpad-container">
+                <!-- RIGHT PANEL: Chat -->
+                <section class="chat-panel">
 
-                        <!-- Display input + backspace -->
-                        <div class="numpad-display-row">
-                            <input type="text" id="numpadDisplay" class="numpad-display-input" readonly placeholder="">
-                            <button class="numpad-backspace-btn" id="backspaceButton" title="Backspace">
-                                <img src="../resources/Backspace icon.png" alt="Backspace">
-                            </button>
+                    <!-- Selected contact header -->
+                    <div class="chat-contact-header">
+                        <div class="contact-card-content">
+                            <div class="contact-avatar chat-avatar-circle" id="chatContactAvatar">T</div>
+                            <div class="contact-info">
+                                <span class="contact-name" id="chatContactName">Tuan Khang</span>
+                                <span class="contact-phone" id="chatContactPhone">0912.345.678</span>
+                            </div>
                         </div>
-
-                        <!-- 4 × 3 digit grid -->
-                        <div class="numpad">
-                            <button>1</button>
-                            <button>2</button>
-                            <button>3</button>
-                            <button>4</button>
-                            <button>5</button>
-                            <button>6</button>
-                            <button>7</button>
-                            <button>8</button>
-                            <button>9</button>
-                            <button>*</button>
-                            <button>0</button>
-                            <button>#</button>
-                        </div>
-
-                        <!-- Call button row (centred in the 3-column grid) -->
-                        <div class="numpad-call-row">
-                            <button class="call-button" id="dialButton">
+                        <div class="chat-header-actions">
+                            <button class="chat-header-action-btn call-action-btn" id="chatCallBtn" title="Call Tuan Khang">
                                 <img src="../resources/Call icon.png" alt="Call">
                             </button>
+                            <button class="chat-header-action-btn" id="chatActionBtn"></button>
                         </div>
-
                     </div>
+                    <hr class="contacts-divider">
+
+                    <!-- Chat messages area -->
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="chat-system-message" style="text-align: center; color: var(--text-sub); margin-top: 20px; font-style: italic;">Beginning of chat history with Tuan Khang</div>
+                    </div>
+
+                    <!-- Chat input row -->
+                    <div class="chat-input-row">
+                        <input type="text" class="chat-input" id="chatInput" placeholder="">
+                        <button class="chat-send-btn" id="chatSendBtn"></button>
+                    </div>
+
                 </section>
 
             </div>

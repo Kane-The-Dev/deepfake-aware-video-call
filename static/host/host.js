@@ -17,6 +17,12 @@ const numpadDisplay = document.querySelector("#numpadDisplay");
 const dialKeys = document.querySelectorAll(".numpad button");
 const backspaceBtn = document.querySelector("#backspaceButton");
 const dialButton = document.querySelector("#dialButton");
+const tabContacts = document.querySelector("#tabContacts");
+const tabNumpad = document.querySelector("#tabNumpad");
+const contactsView = document.querySelector("#contactsView");
+const numpadView = document.querySelector("#numpadView");
+const leftPanelTitle = document.querySelector("#leftPanelTitle");
+const searchWrapper = document.querySelector("#searchWrapper");
 const remoteVideo = document.querySelector("#remoteVideo");
 const localPreview = document.querySelector("#localPreview");
 const hostCameraButton = document.querySelector("#hostCameraButton");
@@ -192,11 +198,29 @@ function openCallScreen(contactName) {
 }
 
 contactCards.forEach((card) => {
-    // Click on card: print number to display
+    // Click on card: print number to display and update chatbox
     card.addEventListener("click", () => {
         const number = card.dataset.number;
         if (numpadDisplay) {
             numpadDisplay.value = number;
+        }
+
+        const contact = card.dataset.contact;
+        const phoneEl = card.querySelector(".contact-phone");
+        const formattedNumber = phoneEl ? phoneEl.textContent : number;
+        
+        const chatContactName = document.querySelector("#chatContactName");
+        const chatContactPhone = document.querySelector("#chatContactPhone");
+        const chatContactAvatar = document.querySelector("#chatContactAvatar");
+        const chatCallBtn = document.querySelector("#chatCallBtn");
+        const chatMessages = document.querySelector("#chatMessages");
+
+        if (chatContactName) chatContactName.textContent = contact;
+        if (chatContactPhone) chatContactPhone.textContent = formattedNumber;
+        if (chatContactAvatar) chatContactAvatar.textContent = contact ? contact.charAt(0).toUpperCase() : "?";
+        if (chatCallBtn) chatCallBtn.title = `Call ${contact}`;
+        if (chatMessages) {
+            chatMessages.innerHTML = `<div class="chat-system-message" style="text-align: center; color: var(--text-sub); margin-top: 20px; font-style: italic;">Beginning of chat history with ${contact}</div>`;
         }
     });
 
@@ -215,6 +239,43 @@ contactCards.forEach((card) => {
         });
     }
 });
+
+const chatCallBtn = document.querySelector("#chatCallBtn");
+if (chatCallBtn) {
+    chatCallBtn.addEventListener("click", () => {
+        const contactNameEl = document.querySelector("#chatContactName");
+        if (contactNameEl) {
+            const contact = contactNameEl.textContent;
+            currentCallingContact = contact;
+
+            callingContactName.textContent = contact;
+            callingAvatar.textContent = contact ? contact.charAt(0).toUpperCase() : "?";
+
+            callingPanel.classList.remove("hidden");
+        }
+    });
+}
+
+// Tab swapping logic
+if (tabContacts && tabNumpad && contactsView && numpadView && leftPanelTitle && searchWrapper) {
+    tabContacts.addEventListener("click", () => {
+        tabContacts.classList.add("tab-active");
+        tabNumpad.classList.remove("tab-active");
+        contactsView.classList.remove("hidden");
+        numpadView.classList.add("hidden");
+        searchWrapper.classList.remove("hidden");
+        leftPanelTitle.textContent = "Contacts";
+    });
+
+    tabNumpad.addEventListener("click", () => {
+        tabNumpad.classList.add("tab-active");
+        tabContacts.classList.remove("tab-active");
+        numpadView.classList.remove("hidden");
+        contactsView.classList.add("hidden");
+        searchWrapper.classList.add("hidden");
+        leftPanelTitle.textContent = "Numpad";
+    });
+}
 
 // Search input filtering
 if (contactSearch) {
