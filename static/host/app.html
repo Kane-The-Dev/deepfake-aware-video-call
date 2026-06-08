@@ -37,7 +37,7 @@
                         <img src="your-icon.png" alt="Logout"> when ready.
                     -->
                     <button id="logoutButton" class="topbar-action-btn" title="Logout">
-                        <div class="topbar-action-icon"></div>
+                        <img src="../resources/Log out icon.png" alt="Logout">
                     </button>
                 </div>
             </header>
@@ -49,7 +49,10 @@
                 <section class="contacts-container">
                     <div class="contacts-header">
                         <h2>Contacts</h2>
-                        <input type="text" id="contactSearch" class="search-bar" placeholder="Search...">
+                        <div class="search-wrapper">
+                            <img src="../resources/Search icon.png" alt="Search" class="search-icon">
+                            <input type="text" id="contactSearch" class="search-bar" placeholder="Search...">
+                        </div>
                     </div>
                     <hr class="contacts-divider">
                     <div class="contact-list">
@@ -61,7 +64,7 @@
                                     <span class="contact-phone">0912.345.678</span>
                                 </div>
                             </div>
-                            <button class="contact-call-btn" title="Call Tuan Khang"></button>
+                            <button class="contact-call-btn" title="Call Tuan Khang"><img src="../resources/Call icon.png" alt="Call"></button>
                         </div>
                         <div class="contact-card" data-contact="Minh Tri" data-number="0913456789">
                             <div class="contact-card-content">
@@ -71,7 +74,7 @@
                                     <span class="contact-phone">0913.456.789</span>
                                 </div>
                             </div>
-                            <button class="contact-call-btn" title="Call Minh Tri"></button>
+                            <button class="contact-call-btn" title="Call Minh Tri"><img src="../resources/Call icon.png" alt="Call"></button>
                         </div>
                         <div class="contact-card" data-contact="Ngoc Khanh" data-number="0914567890">
                             <div class="contact-card-content">
@@ -81,7 +84,7 @@
                                     <span class="contact-phone">0914.567.890</span>
                                 </div>
                             </div>
-                            <button class="contact-call-btn" title="Call Ngoc Khanh"></button>
+                            <button class="contact-call-btn" title="Call Ngoc Khanh"><img src="../resources/Call icon.png" alt="Call"></button>
                         </div>
                         <div class="contact-card" data-contact="24CNTN" data-number="0915678901">
                             <div class="contact-card-content">
@@ -91,7 +94,7 @@
                                     <span class="contact-phone">0915.678.901</span>
                                 </div>
                             </div>
-                            <button class="contact-call-btn" title="Call 24CNTN"></button>
+                            <button class="contact-call-btn" title="Call 24CNTN"><img src="../resources/Call icon.png" alt="Call"></button>
                         </div>
                     </div>
                 </section>
@@ -103,13 +106,8 @@
                         <!-- Display input + backspace -->
                         <div class="numpad-display-row">
                             <input type="text" id="numpadDisplay" class="numpad-display-input" readonly placeholder="">
-                            <!--
-                                BACKSPACE PLACEHOLDER (small square right of input)
-                                Swap the inner <div class="numpad-backspace-icon"> for an
-                                <img src="your-backspace-icon.png" alt="Backspace"> when ready.
-                            -->
                             <button class="numpad-backspace-btn" id="backspaceButton" title="Backspace">
-                                <div class="numpad-backspace-icon"></div>
+                                <img src="../resources/Backspace icon.png" alt="Backspace">
                             </button>
                         </div>
 
@@ -131,13 +129,8 @@
 
                         <!-- Call button row (centred in the 3-column grid) -->
                         <div class="numpad-call-row">
-                            <!--
-                                CALL ICON PLACEHOLDER (green button)
-                                Swap the inner <div class="call-icon"> for an
-                                <img src="your-call-icon.png" alt="Call"> when ready.
-                            -->
                             <button class="call-button" id="dialButton">
-                                <div class="call-icon"></div>
+                                <img src="../resources/Call icon.png" alt="Call">
                             </button>
                         </div>
 

@@ -27,6 +27,7 @@
     /* green call button              */
     --shadow: 0 4px 4px rgba(0, 0, 0, 0.10);
     --big-shadow: 4px 8px 8px rgba(0, 0, 0, 0.10);
+    --side-shadow: 8px 0 8px rgba(0, 0, 0, 0.10);
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -375,28 +376,35 @@ body.login-page main {
    to use your own icon.                                               */
 #dashboardScreen .user-container button,
 .topbar-action-btn {
-    width: 38px;
-    min-height: 38px;
+    width: 60px;
+    min-height: 60px;
     padding: 0;
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.30);
+    background: transparent;
+    border: none;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
 #dashboardScreen .user-container button:hover:not(:disabled),
 .topbar-action-btn:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.45);
+    background: transparent;
+    opacity: 0.8;
+    transform: scale(1.1);
 }
 
-/* Inner placeholder div — remove once you swap to a real <img> */
-.topbar-action-icon {
-    width: 18px;
-    height: 18px;
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.50);
+#dashboardScreen .user-container button:active,
+.topbar-action-btn:active {
+    transform: scale(0.95);
+}
+
+.topbar-action-btn img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -415,10 +423,11 @@ body.login-page main {
     background: #E2DBEF;
     border-radius: 0;
     padding: 24px;
-    box-shadow: none;
+    box-shadow: var(--side-shadow);
     display: flex;
     flex-direction: column;
     height: 100%;
+    z-index: 1;
 }
 
 .host-dashboard>section:last-of-type {
@@ -450,15 +459,35 @@ body.login-page main {
     white-space: nowrap;
 }
 
+/* Search wrapper — positions the search icon inside the pill */
+.search-wrapper {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+}
+
+.search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 20px;
+    pointer-events: none;
+    opacity: 0.6;
+    z-index: 2;
+}
+
 /* Search bar
    ──────────
    border-radius: 20px as specified */
 .search-bar {
     flex: 1;
     min-height: 36px;
-    padding: 6px 14px;
+    padding: 6px 14px 6px 36px;
     font-size: 14px;
-    font-weight: 600px;
+    font-weight: 600;
     font-style: italic;
     background: var(--search-bg);
     border: none;
@@ -466,6 +495,7 @@ body.login-page main {
     color: var(--accent);
     outline: none;
     box-shadow: none;
+    width: 100%;
 }
 
 .search-bar::placeholder {
@@ -562,6 +592,13 @@ body.login-page main {
     transform: scale(1.05);
 }
 
+.contact-call-btn img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    transform: rotate(-135deg);
+}
+
 
 /* Avatar circle (coral, with initial letter)
    ──────────────────────────────────────────
@@ -650,11 +687,6 @@ body.login-page main {
     cursor: default;
 }
 
-/* Backspace button placeholder
-   ─────────────────────────────
-   To use your own icon: replace the inner <div class="numpad-backspace-icon">
-   with <img src="backspace.png" alt="Backspace"> and remove the
-   .numpad-backspace-icon rule below.                                  */
 .numpad-backspace-btn {
     width: 60px;
     min-height: 60px;
@@ -666,18 +698,21 @@ body.login-page main {
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: background 0.1s ease, transform 0.08s ease;
 }
 
 .numpad-backspace-btn:hover:not(:disabled) {
     background: rgba(255, 255, 255, 0.60);
 }
 
-/* Inner placeholder — remove when using a real icon image */
-.numpad-backspace-icon {
-    width: 22px;
-    height: 22px;
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.55);
+.numpad-backspace-btn:active {
+    transform: scale(0.95);
+}
+
+.numpad-backspace-btn img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
 }
 
 /* 4 × 3 digit grid
@@ -719,11 +754,7 @@ body.login-page main {
     gap: 10px;
 }
 
-/* Green call button
-   ──────────────────
-   border-radius: 10px as specified.
-   To use your own icon: replace the inner <div class="call-icon">
-   with <img src="call.png" alt="Call">.                             */
+/* Green call button — border-radius: 10px as specified */
 .call-button {
     grid-column: 2;
     width: 120px;
@@ -747,12 +778,11 @@ body.login-page main {
     transform: scale(0.95);
 }
 
-/* Inner placeholder — remove when using a real icon image */
-.call-icon {
-    width: 24px;
-    height: 24px;
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.60);
+.call-button img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    transform: rotate(-135deg);
 }
 
 /* ═══════════════════════════════════════════════════════════════════
