@@ -1006,9 +1006,9 @@ body.login-page main {
     flex-direction: column;
     gap: 6px;
     padding: 14px 16px;
-    border: 1px solid rgba(116, 69, 175, 0.25);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.55);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    background: var(--page-bg);
     box-shadow: var(--shadow);
 }
 
@@ -1017,7 +1017,6 @@ body.login-page main {
     font-weight: 700;
     color: var(--text-sub);
     text-transform: uppercase;
-    letter-spacing: 0.04em;
 }
 
 .metric-card strong {

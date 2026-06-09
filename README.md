@@ -39,6 +39,25 @@ Open a terminal in this project folder, then run:
 
     pip install -r requirements.txt
 
+## 1.1. Run With Docker
+
+If you want to run the server in Docker instead of installing Python locally:
+
+    docker compose up --build
+
+Then open:
+
+    http://localhost:8000/host/
+    http://localhost:8000/client/
+
+The compose setup mounts the project directory into the container and runs
+Uvicorn with `--reload`, so code changes are picked up automatically.
+
+If you prefer plain Docker without Compose:
+
+    docker build -t simple-webrtc-app .
+    docker run --rm -p 8000:8000 simple-webrtc-app
+
 ## 2. Start The Server
 
 For local testing on one computer:
