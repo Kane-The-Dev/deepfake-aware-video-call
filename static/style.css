@@ -234,7 +234,7 @@ body.login-page main {
     font-size: 16px;
     font-style: italic;
     font-weight: 600;
-    color: var(--numpad-bg);
+    color: var(--text-sub);
     margin: 0;
 }
 
@@ -275,7 +275,7 @@ body.login-page main {
     font-size: 12px;
     font-style: italic;
     font-weight: 600;
-    color: var(--numpad-bg);
+    color: var(--text-sub);
     text-align: center;
     margin: 4px 0 0 0;
 }

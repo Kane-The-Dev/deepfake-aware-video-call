@@ -50,56 +50,47 @@ async def websocket_endpoint(ws: WebSocket):
         while True:
             msg = await ws.receive_text()
 
-            if ws == sender:
-                try:
-                    payload = json.loads(msg)
-                except json.JSONDecodeError:
-                    payload = None
+            try:
+                payload = json.loads(msg)
+            except json.JSONDecodeError:
+                payload = None
 
-                if payload and payload.get("type") == "frame-sample":
-                    received_at = time.perf_counter()
-                    frame = decode_frame(payload.get("image", ""))
-                    processed_tensor = None
-                    processing_ms = 0.0
+            if payload and payload.get("type") == "frame-sample":
+                received_at = time.perf_counter()
+                frame = decode_frame(payload.get("image", ""))
+                processed_tensor = None
+                processing_ms = 0.0
 
-                    if frame is not None:
-                        start_process = time.perf_counter()
-                        processed_tensor = preprocessor.process(frame)
-                        processing_ms = (time.perf_counter() - start_process) * 1000
+                if frame is not None:
+                    start_process = time.perf_counter()
+                    processed_tensor = preprocessor.process(frame)
+                    processing_ms = (time.perf_counter() - start_process) * 1000
 
-                    # TODO: Replace stub with actual deepfake model inference.
-                    # Example:
-                    #   with torch.no_grad():
-                    #       logits = deepfake_model(processed_tensor)
-                    #       deepfake_score = torch.sigmoid(logits).item()
-                    deepfake_score = None
-                    if processed_tensor is not None:
-                        deepfake_score = 0.0  # stub: 0.0 = real, 1.0 = fake
+                # TODO: Replace stub with actual deepfake model inference.
+                # Example:
+                #   with torch.no_grad():
+                #       logits = deepfake_model(processed_tensor)
+                #       deepfake_score = torch.sigmoid(logits).item()
+                deepfake_score = None
+                if processed_tensor is not None:
+                    deepfake_score = 0.0  # stub: 0.0 = real, 1.0 = fake
 
-                    result_message = json.dumps({
-                        "type": "frame-result",
-                        "frameId": payload.get("frameId"),
-                        "capturedAt": payload.get("capturedAt"),
-                        "receivedAt": received_at,
-                        "processingMs": processing_ms,
-                        "tensorShape": list(processed_tensor.shape) if processed_tensor is not None else None,
-                        "faceDetected": processed_tensor is not None,
-                        "deepfakeScore": deepfake_score,
-                    })
+                result_message = json.dumps({
+                    "type": "frame-result",
+                    "frameId": payload.get("frameId"),
+                    "capturedAt": payload.get("capturedAt"),
+                    "receivedAt": received_at,
+                    "processingMs": processing_ms,
+                    "tensorShape": list(processed_tensor.shape) if processed_tensor is not None else None,
+                    "faceDetected": processed_tensor is not None,
+                    "deepfakeScore": deepfake_score,
+                })
 
-                    if host:
-                        await host.send_text(result_message)
-                    else:
-                        await sender.send_text(json.dumps({
-                            "type": "frame-ack",
-                            "frameId": payload.get("frameId"),
-                            "capturedAt": payload.get("capturedAt"),
-                            "processingMs": processing_ms,
-                            "tensorShape": list(processed_tensor.shape) if processed_tensor is not None else None,
-                            "faceDetected": processed_tensor is not None,
-                        }))
+                result_target = ws
+                if result_target:
+                    await result_target.send_text(result_message)
 
-                    continue
+                continue
 
             if ws == sender and host:
                 await host.send_text(msg)

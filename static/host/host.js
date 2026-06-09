@@ -35,21 +35,28 @@ const closeCallPanelButton = document.querySelector("#closeCallPanelButton");
 const remoteAvatarPlaceholder = document.querySelector("#remoteAvatarPlaceholder");
 const remoteAvatarChar = document.querySelector("#remoteAvatarChar");
 const remoteAvatarName = document.querySelector("#remoteAvatarName");
-const preprocessAverage = document.querySelector("#preprocessAverage");
-const lastPreprocessMs = document.querySelector("#lastPreprocessMs");
-const processedFrameCount = document.querySelector("#processedFrameCount");
+const sampledFps = document.querySelector("#sampledFps");
+const averageProcessMs = document.querySelector("#averageProcessMs");
+const faceDetectionRate = document.querySelector("#faceDetectionRate");
 
 let currentCallingContact = null;
 let localVideoTrack = null;
 let localAudioTrack = null;
 let preprocessTotalMs = 0;
 let preprocessCount = 0;
+let faceDetectedCount = 0;
+const sampledFrameTimes = [];
 
 let socket = null;
 let pc = null;
 let previewStream = new MediaStream();
 let hasCamera = false;
 let hasMic = false;
+let hostFrameSampler = null;
+let hostFrameSequence = 0;
+let hostFrameSampleInFlight = false;
+const hostSamplingCanvas = document.createElement("canvas");
+const hostSamplingContext = hostSamplingCanvas.getContext("2d");
 
 userName.textContent = displayName;
 const hostAvatarChar = document.querySelector("#hostAvatarChar");
@@ -97,27 +104,11 @@ function startConnection() {
             const processingMs = Number(data.processingMs || 0);
             preprocessTotalMs += processingMs;
             preprocessCount += 1;
-
-            if (lastPreprocessMs) {
-                lastPreprocessMs.textContent = `${processingMs.toFixed(2)} ms`;
-            }
-            if (preprocessAverage) {
-                preprocessAverage.textContent = `${(preprocessTotalMs / preprocessCount).toFixed(2)} ms`;
-            }
-            if (processedFrameCount) {
-                processedFrameCount.textContent = String(preprocessCount);
+            if (data.faceDetected) {
+                faceDetectedCount += 1;
             }
 
-            if (socket && socket.readyState === WebSocket.OPEN) {
-                socket.send(JSON.stringify({
-                    type: "frame-ack",
-                    frameId: data.frameId,
-                    capturedAt: data.capturedAt,
-                    processingMs,
-                    tensorShape: data.tensorShape,
-                    faceDetected: data.faceDetected
-                }));
-            }
+            refreshHostMetrics();
 
             // Update call status with deepfake score if available
             const score = data.deepfakeScore;
@@ -126,16 +117,19 @@ function startConnection() {
             } else if (score !== null && score !== undefined) {
                 const pct = (score * 100).toFixed(1);
                 if (score > 0.7) {
-                    callStatus.textContent = `⚠️ Deepfake suspected! Score: ${pct}%`;
-                    callStatus.style.color = "#dc2626";
+                    callStatus.textContent = `Deepfake suspected! Score: ${pct}%`;
+                    callStatus.style.color = "#ca3232";
                 } else {
-                    callStatus.textContent = `✅ Face verified (Score: ${pct}%)`;
-                    callStatus.style.color = "#16a34a";
+                    callStatus.textContent = `Face verified (Score: ${pct}%)`;
+                    callStatus.style.color = "#2ab85e";
                 }
             } else {
                 callStatus.textContent = "Preprocessed a client frame";
                 callStatus.style.color = "";
             }
+
+            hostFrameSampleInFlight = false;
+            scheduleHostFrameSample(0);
         }
 
         if (data.type === "hangup") {
@@ -145,6 +139,7 @@ function startConnection() {
             callStatus.textContent = "Client closed the call";
             callingPanel.classList.add("hidden");
             currentCallingContact = null;
+            stopHostFrameSampler();
             stopHostMedia();
             resetPeerConnection();
             resetPreprocessMetrics();
@@ -233,6 +228,8 @@ function resetPeerConnection() {
                 if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
             }
         };
+
+        scheduleHostFrameSample(0);
     };
 }
 
@@ -402,6 +399,7 @@ closeCallPanelButton.addEventListener("click", () => {
     remoteVideo.srcObject = null;
     remoteVideo.classList.add("hidden");
     if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
+    stopHostFrameSampler();
     stopHostMedia();
     resetPeerConnection();
     callingPanel.classList.add("hidden");
@@ -416,6 +414,7 @@ backButton.addEventListener("click", () => {
     remoteVideo.srcObject = null;
     remoteVideo.classList.add("hidden");
     if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
+    stopHostFrameSampler();
     stopHostMedia();
     resetPeerConnection();
     callScreen.classList.add("hidden");
@@ -461,16 +460,120 @@ function stopHostMedia() {
 function resetPreprocessMetrics() {
     preprocessTotalMs = 0;
     preprocessCount = 0;
+    faceDetectedCount = 0;
+    sampledFrameTimes.length = 0;
 
-    if (preprocessAverage) {
-        preprocessAverage.textContent = "0.00 ms";
+    refreshHostMetrics();
+}
+
+function refreshHostMetrics() {
+    const now = performance.now();
+    const oneSecondAgo = now - 1000;
+
+    while (sampledFrameTimes.length > 0 && sampledFrameTimes[0] < oneSecondAgo) {
+        sampledFrameTimes.shift();
     }
-    if (lastPreprocessMs) {
-        lastPreprocessMs.textContent = "0.00 ms";
+
+    const fps = sampledFrameTimes.length;
+    const avgProcess = preprocessCount > 0 ? preprocessTotalMs / preprocessCount : 0;
+    const faceRate = preprocessCount > 0 ? (faceDetectedCount / preprocessCount) * 100 : 0;
+
+    if (sampledFps) {
+        sampledFps.textContent = `${fps.toFixed(1)} fps`;
     }
-    if (processedFrameCount) {
-        processedFrameCount.textContent = "0";
+    if (averageProcessMs) {
+        averageProcessMs.textContent = `${avgProcess.toFixed(2)} ms`;
     }
+    if (faceDetectionRate) {
+        faceDetectionRate.textContent = `${faceRate.toFixed(0)}%`;
+    }
+}
+
+setInterval(refreshHostMetrics, 250);
+
+function stopHostFrameSampler() {
+    if (hostFrameSampler !== null) {
+        clearTimeout(hostFrameSampler);
+        hostFrameSampler = null;
+    }
+
+    hostFrameSampleInFlight = false;
+}
+
+function scheduleHostFrameSample(delayMs = 0) {
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+        return;
+    }
+
+    if (hostFrameSampler !== null) {
+        clearTimeout(hostFrameSampler);
+    }
+
+    hostFrameSampler = window.setTimeout(() => {
+        hostFrameSampler = null;
+        sampleRemoteFrame();
+    }, delayMs);
+}
+
+function sampleRemoteFrame() {
+    if (hostFrameSampleInFlight) {
+        return;
+    }
+
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+        return;
+    }
+
+    if (!remoteVideo.srcObject || remoteVideo.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+        scheduleHostFrameSample(200);
+        return;
+    }
+
+    if (!hostSamplingContext) {
+        return;
+    }
+
+    const { videoWidth, videoHeight } = remoteVideo;
+    if (!videoWidth || !videoHeight) {
+        scheduleHostFrameSample(200);
+        return;
+    }
+
+    hostFrameSampleInFlight = true;
+    const maxWidth = 640;
+    const scale = Math.min(1, maxWidth / videoWidth);
+    hostSamplingCanvas.width = Math.max(1, Math.round(videoWidth * scale));
+    hostSamplingCanvas.height = Math.max(1, Math.round(videoHeight * scale));
+    hostSamplingContext.drawImage(remoteVideo, 0, 0, hostSamplingCanvas.width, hostSamplingCanvas.height);
+
+    hostSamplingCanvas.toBlob((blob) => {
+        if (!blob) {
+            hostFrameSampleInFlight = false;
+            scheduleHostFrameSample(200);
+            return;
+        }
+
+        const frameId = `${Date.now()}-${hostFrameSequence += 1}`;
+        const capturedAt = performance.now();
+        const reader = new FileReader();
+
+        reader.onloadend = () => {
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                sampledFrameTimes.push(capturedAt);
+                refreshHostMetrics();
+                socket.send(JSON.stringify({
+                    type: "frame-sample",
+                    frameId,
+                    capturedAt,
+                    image: reader.result,
+                }));
+            } else {
+                hostFrameSampleInFlight = false;
+            }
+        };
+
+        reader.readAsDataURL(blob);
+    }, "image/jpeg", 0.72);
 }
 
 hostCameraButton.addEventListener("click", async () => {
