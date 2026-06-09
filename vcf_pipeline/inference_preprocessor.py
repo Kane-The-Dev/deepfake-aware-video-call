@@ -6,8 +6,11 @@ from albumentations.pytorch import ToTensorV2
 
 try:
     import mediapipe as mp
+    # mediapipe 0.10+ removed mp.solutions — guard against it explicitly
+    if not hasattr(mp, 'solutions') or not hasattr(mp.solutions, 'face_detection'):
+        raise AttributeError("mediapipe.solutions.face_detection not available (mediapipe>=0.10)")
     HAS_MEDIAPIPE = True
-except ImportError:
+except (ImportError, AttributeError):
     HAS_MEDIAPIPE = False
     import os
 

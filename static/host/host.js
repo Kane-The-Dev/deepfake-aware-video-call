@@ -35,10 +35,15 @@ const closeCallPanelButton = document.querySelector("#closeCallPanelButton");
 const remoteAvatarPlaceholder = document.querySelector("#remoteAvatarPlaceholder");
 const remoteAvatarChar = document.querySelector("#remoteAvatarChar");
 const remoteAvatarName = document.querySelector("#remoteAvatarName");
+const preprocessAverage = document.querySelector("#preprocessAverage");
+const lastPreprocessMs = document.querySelector("#lastPreprocessMs");
+const processedFrameCount = document.querySelector("#processedFrameCount");
 
 let currentCallingContact = null;
 let localVideoTrack = null;
 let localAudioTrack = null;
+let preprocessTotalMs = 0;
+let preprocessCount = 0;
 
 let socket = null;
 let pc = null;
@@ -88,6 +93,51 @@ function startConnection() {
             await pc.addIceCandidate(data.candidate);
         }
 
+        if (data.type === "frame-result") {
+            const processingMs = Number(data.processingMs || 0);
+            preprocessTotalMs += processingMs;
+            preprocessCount += 1;
+
+            if (lastPreprocessMs) {
+                lastPreprocessMs.textContent = `${processingMs.toFixed(2)} ms`;
+            }
+            if (preprocessAverage) {
+                preprocessAverage.textContent = `${(preprocessTotalMs / preprocessCount).toFixed(2)} ms`;
+            }
+            if (processedFrameCount) {
+                processedFrameCount.textContent = String(preprocessCount);
+            }
+
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({
+                    type: "frame-ack",
+                    frameId: data.frameId,
+                    capturedAt: data.capturedAt,
+                    processingMs,
+                    tensorShape: data.tensorShape,
+                    faceDetected: data.faceDetected
+                }));
+            }
+
+            // Update call status with deepfake score if available
+            const score = data.deepfakeScore;
+            if (!data.faceDetected) {
+                callStatus.textContent = "Frame received — no face detected";
+            } else if (score !== null && score !== undefined) {
+                const pct = (score * 100).toFixed(1);
+                if (score > 0.7) {
+                    callStatus.textContent = `⚠️ Deepfake suspected! Score: ${pct}%`;
+                    callStatus.style.color = "#dc2626";
+                } else {
+                    callStatus.textContent = `✅ Face verified (Score: ${pct}%)`;
+                    callStatus.style.color = "#16a34a";
+                }
+            } else {
+                callStatus.textContent = "Preprocessed a client frame";
+                callStatus.style.color = "";
+            }
+        }
+
         if (data.type === "hangup") {
             remoteVideo.srcObject = null;
             remoteVideo.classList.add("hidden");
@@ -97,6 +147,7 @@ function startConnection() {
             currentCallingContact = null;
             stopHostMedia();
             resetPeerConnection();
+            resetPreprocessMetrics();
             const remoteMute = document.querySelector("#remoteMuteIndicator");
             if (remoteMute) remoteMute.classList.add("muted");
         }
@@ -355,6 +406,7 @@ closeCallPanelButton.addEventListener("click", () => {
     resetPeerConnection();
     callingPanel.classList.add("hidden");
     currentCallingContact = null;
+    resetPreprocessMetrics();
 });
 
 backButton.addEventListener("click", () => {
@@ -369,6 +421,7 @@ backButton.addEventListener("click", () => {
     callScreen.classList.add("hidden");
     dashboardScreen.classList.remove("hidden");
     currentCallingContact = null;
+    resetPreprocessMetrics();
 });
 
 logoutButton.addEventListener("click", () => {
@@ -403,6 +456,21 @@ function stopHostMedia() {
     if (localMute) localMute.classList.add("muted");
     const remoteMute = document.querySelector("#remoteMuteIndicator");
     if (remoteMute) remoteMute.classList.add("muted");
+}
+
+function resetPreprocessMetrics() {
+    preprocessTotalMs = 0;
+    preprocessCount = 0;
+
+    if (preprocessAverage) {
+        preprocessAverage.textContent = "0.00 ms";
+    }
+    if (lastPreprocessMs) {
+        lastPreprocessMs.textContent = "0.00 ms";
+    }
+    if (processedFrameCount) {
+        processedFrameCount.textContent = "0";
+    }
 }
 
 hostCameraButton.addEventListener("click", async () => {

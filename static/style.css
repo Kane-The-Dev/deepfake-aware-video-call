@@ -995,6 +995,42 @@ body.login-page main {
     gap: 12px;
 }
 
+.metrics-panel {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.metric-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    border: 1px solid rgba(116, 69, 175, 0.25);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.55);
+    box-shadow: var(--shadow);
+}
+
+.metric-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-sub);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.metric-card strong {
+    font-size: 18px;
+    color: var(--accent);
+}
+
+@media (max-width: 720px) {
+    .metrics-panel {
+        grid-template-columns: 1fr;
+    }
+}
+
 .secondary-button {
     color: #1d2733;
     background: #dbe3ec;

@@ -1,2 +1,20 @@
+# ── Server runtime (required to run server.py) ───────────────────────────────
 fastapi
 uvicorn[standard]
+opencv-python
+numpy
+torch
+albumentations
+
+# ── VCF Pipeline extras (required for preprocessing/EDA scripts) ─────────────
+pandas
+scikit-learn
+tqdm
+pyyaml
+matplotlib
+seaborn
+
+# ── Optional: MediaPipe for faster face detection ────────────────────────────
+# Only works on Python <=3.9. On Python 3.10+ the server falls back to
+# OpenCV Haarcascade automatically. Do NOT install on Python 3.12.
+# mediapipe

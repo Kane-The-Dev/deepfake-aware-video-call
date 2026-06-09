@@ -35,6 +35,21 @@
                 <button id="connectButton">Connect To Nearby Host</button>
                 <button id="closeCallButton" class="danger-button" disabled>Close Call</button>
             </div>
+
+            <section class="metrics-panel">
+                <div class="metric-card">
+                    <span class="metric-label">Round-trip avg</span>
+                    <strong id="roundTripAverage">0.00 ms</strong>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Last sample</span>
+                    <strong id="lastRoundTripMs">0.00 ms</strong>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Samples sent</span>
+                    <strong id="samplesSent">0</strong>
+                </div>
+            </section>
         </section>
     </main>
 

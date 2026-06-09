@@ -12,6 +12,15 @@ The Host camera and microphone are not sent back to the Client.
     |-- server.py
     |-- requirements.txt
     |-- README.md
+    |-- vcf_pipeline/
+    |   |-- preprocess_vcf.py
+    |   |-- resume_preprocess.py
+    |   |-- inference_preprocessor.py
+    |   |-- dataset.py
+    |   |-- eda_vcf.py
+    |   |-- inspect_vcf.py
+    |   `-- configs/
+    |       `-- default.yaml
     `-- static/
         |-- style.css
         |-- login.js
@@ -96,3 +105,62 @@ Go back to the terminal and press:
 Use 127.0.0.1 or localhost for same-computer testing because browsers allow camera access there.
 
 For LAN testing, both devices must be on the same network. Some browsers may block camera access from a LAN IP unless HTTPS is used.
+
+## 7. VCF Preprocessing Pipeline
+
+The repository also includes a preprocessing pipeline for VCF video datasets under `vcf_pipeline/`. It prepares raw videos for deepfake detection workflows by parsing metadata, splitting data, extracting face crops, and packaging inference-time preprocessing.
+
+### 7.1. Requirements
+
+Install the project dependencies first:
+
+    pip install -r requirements.txt
+
+MediaPipe is recommended for faster face detection:
+
+    pip install mediapipe
+
+Pipeline settings are stored in:
+
+    vcf_pipeline/configs/default.yaml
+
+### 7.2. Main Pipeline Scripts
+
+- `vcf_pipeline/preprocess_vcf.py` parses metadata, creates train/validation/test splits, and optionally extracts face crops.
+- `vcf_pipeline/resume_preprocess.py` resumes interrupted preprocessing jobs.
+- `vcf_pipeline/dataset.py` provides PyTorch dataset classes for training.
+- `vcf_pipeline/inference_preprocessor.py` wraps the face detection, crop, resize, and normalization logic for inference.
+- `vcf_pipeline/eda_vcf.py` generates exploratory analysis from the metadata.
+- `vcf_pipeline/inspect_vcf.py` helps verify the extracted face crops.
+
+### 7.3. Execution
+
+Parse metadata and create splits without extracting faces:
+
+    python vcf_pipeline/preprocess_vcf.py --root /path/to/vcf/dataset --output /path/to/output/dir
+
+Run the full pipeline with face extraction:
+
+    python vcf_pipeline/preprocess_vcf.py --root /path/to/vcf/dataset --output /path/to/output/dir --extract-faces true --workers 4
+
+Resume a stopped run:
+
+    python vcf_pipeline/resume_preprocess.py
+
+Run a sanity check on extracted faces:
+
+    python vcf_pipeline/inspect_vcf.py --manifest /path/to/output/face_cache_manifest.csv --output preview.jpg
+
+### 7.4. Workflow Summary
+
+The pipeline follows this flow:
+
+1. Parse metadata from the raw video directory.
+2. Split the dataset into train, validation, and test sets using group-aware splitting.
+3. Detect and crop faces, then resize them to 224x224.
+4. Load cropped faces through the dataset classes for training.
+5. Reuse the same preprocessing logic in `inference_preprocessor.py` for real-time inference.
+
+### 7.5. Real-Time Integration
+
+The preprocessing module is designed to plug into a WebRTC or FastAPI backend. The server can extract frames from the client stream, pass them through `InferencePreprocessor`, and send the resulting tensor into a deepfake detection model while keeping training and inference preprocessing consistent.
