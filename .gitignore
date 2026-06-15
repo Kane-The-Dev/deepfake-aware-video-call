@@ -1,0 +1,71 @@
+# Python caches and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+tf_env/
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+*.swo
+
+# OS specific files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and databases
+*.log
+*.sqlite3
+
+# Deep-Live-Cam / Face Swap specific ignores
+# Ignore temp processing directories
+temp/
+.tmp/
+**/temp/
+**/.tmp/
+
+# Ignore ML model files (inswapper, GFPGAN, GPEN, etc.)
+*.onnx
+*.pth
+*.weights
+*.bin
+*.h5
+**/models/*.onnx
+**/models/*.pth
+**/models/*.weights
+**/models/*.bin
+Deep-Live-Cam/models/
+
+# Ignore outputs and media files
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.webm
+*.gif
+
+# Ignore node modules if frontend has dependencies
+node_modules/
+
+# Local configuration files
+switch_states.json
+local_settings.py
+.env

@@ -22,6 +22,7 @@
 
             <div class="video-container">
                 <video id="localVideo" class="hidden" autoplay playsinline muted></video>
+                <video id="loopVideo" class="hidden" loop muted playsinline></video>
                 <div id="clientAvatarPlaceholder" class="video-avatar-placeholder">
                     <div class="video-avatar" id="clientAvatarChar">C</div>
                     <span id="clientAvatarName" class="video-avatar-name">Client Name</span>
@@ -33,7 +34,12 @@
                 <button id="cameraButton">Turn On Camera</button>
                 <button id="micButton">Turn On Mic</button>
                 <button id="connectButton">Connect To Nearby Host</button>
+                <button id="uploadVideoButton" class="secondary-button">Upload Video</button>
+                <button id="openDeepLiveCamButton" class="secondary-button">Open Deep-Live-Cam</button>
+                <button id="modeToggleButton" class="secondary-button" disabled>Mode: Camera</button>
                 <button id="closeCallButton" class="danger-button" disabled>Close Call</button>
+                <input type="file" id="videoUploadInput" accept="video/*" class="hidden">
+                <span id="videoStatusText" class="video-status-text">No video uploaded</span>
             </div>
 
             <section class="metrics-panel">

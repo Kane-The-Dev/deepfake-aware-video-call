@@ -1,6 +1,8 @@
 import base64
 import json
 import time
+import subprocess
+import sys
 
 import cv2
 import numpy as np
@@ -105,4 +107,16 @@ async def websocket_endpoint(ws: WebSocket):
             print("Host disconnected")
 
 
+@app.post("/api/run-deeplivecam")
+async def run_deeplivecam():
+    try:
+        # Launching Deep-Live-Cam run.py using the current python executable (sys.executable)
+        # in the Deep-Live-Cam directory.
+        subprocess.Popen([sys.executable, "run.py"], cwd="Deep-Live-Cam")
+        return {"status": "success", "message": "Deep-Live-Cam started successfully."}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
+
