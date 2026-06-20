@@ -1436,3 +1436,17 @@ body.login-page main {
     margin-left: 8px;
     font-weight: 600;
 }
+
+#openDeepLiveCamButton {
+    min-width: 200px;
+}
+
+#openDeepLiveCamButton.dlc-active {
+    background: linear-gradient(135deg, #ef4444 0%, #f43f5e 100%) !important;
+    box-shadow: 0 4px 6px -1px rgba(239, 68, 68, 0.2), 0 2px 4px -2px rgba(239, 68, 68, 0.2) !important;
+}
+
+#openDeepLiveCamButton.dlc-active:hover:not(:disabled) {
+    background: linear-gradient(135deg, #f43f5e 0%, #ef4444 100%) !important;
+    box-shadow: 0 10px 15px -3px rgba(239, 68, 68, 0.3), 0 4px 6px -4px rgba(239, 68, 68, 0.3) !important;
+}

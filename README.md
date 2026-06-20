@@ -113,6 +113,16 @@ The Host preview is local only. It is not sent to the Client.
 4. The Host should receive the Client stream.
 5. Click Close Call to stop the Client call.
 
+## 6.1. Deep-Live-Cam Support
+
+In order to use the Deep-Live-Cam app, download these models:
+* [inswapper_128_fp16.onnx](https://huggingface.co/hacksider/deep-live-cam/resolve/main/inswapper_128_fp16.onnx)
+* [gfpgan-1024.onnx](https://huggingface.co/hacksider/deep-live-cam/resolve/main/gfpgan-1024.onnx)
+
+Place both model files in the `Deep-Live-Cam/models/` directory.
+
+Once the models are in place, you can then open it from within the client app.
+
 ## Stop The Server
 
 Go back to the terminal and press:

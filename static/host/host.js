@@ -46,6 +46,7 @@ let preprocessTotalMs = 0;
 let preprocessCount = 0;
 let faceDetectedCount = 0;
 const sampledFrameTimes = [];
+let isClientCameraOn = false;
 
 let socket = null;
 let pc = null;
@@ -133,6 +134,7 @@ function startConnection() {
         }
 
         if (data.type === "hangup") {
+            isClientCameraOn = false;
             remoteVideo.srcObject = null;
             remoteVideo.classList.add("hidden");
             if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
@@ -148,11 +150,13 @@ function startConnection() {
         }
 
         if (data.type === "camera-off") {
+            isClientCameraOn = false;
             remoteVideo.classList.add("hidden");
             if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
         }
 
         if (data.type === "camera-on") {
+            isClientCameraOn = true;
             remoteVideo.classList.remove("hidden");
             if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.add("hidden");
         }
@@ -194,23 +198,23 @@ function resetPeerConnection() {
 
         const handleVideoTrack = (track) => {
             if (track.kind === "video") {
-                // Initial check: if muted, hide video, show avatar. Otherwise show video.
-                if (track.muted || !track.enabled) {
-                    remoteVideo.classList.add("hidden");
-                    if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
-                } else {
+                if (isClientCameraOn) {
                     remoteVideo.classList.remove("hidden");
                     if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.add("hidden");
+                } else {
+                    remoteVideo.classList.add("hidden");
+                    if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
                 }
 
                 track.onmute = () => {
-                    remoteVideo.classList.add("hidden");
-                    if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
+                    // Do not hide immediately on mute to prevent getting stuck hidden during track transition/packets drop.
                 };
 
                 track.onunmute = () => {
-                    remoteVideo.classList.remove("hidden");
-                    if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.add("hidden");
+                    if (isClientCameraOn) {
+                        remoteVideo.classList.remove("hidden");
+                        if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.add("hidden");
+                    }
                 };
             }
         };
@@ -396,6 +400,7 @@ closeCallPanelButton.addEventListener("click", () => {
     if (socket && socket.readyState === WebSocket.OPEN) {
         socket.send(JSON.stringify({ type: "hangup" }));
     }
+    isClientCameraOn = false;
     remoteVideo.srcObject = null;
     remoteVideo.classList.add("hidden");
     if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
@@ -411,6 +416,7 @@ backButton.addEventListener("click", () => {
     if (socket && socket.readyState === WebSocket.OPEN) {
         socket.send(JSON.stringify({ type: "hangup" }));
     }
+    isClientCameraOn = false;
     remoteVideo.srcObject = null;
     remoteVideo.classList.add("hidden");
     if (remoteAvatarPlaceholder) remoteAvatarPlaceholder.classList.remove("hidden");
