@@ -1341,3 +1341,112 @@ body.login-page main {
         width: auto;
     }
 }
+
+/* Client-specific controls styling */
+.controls button {
+    border-radius: 10px !important; /* Corner radius should be 10 */
+    transition: background 0.1s ease, transform 0.08s ease;
+}
+
+.controls button:active {
+    transform: scale(0.95);
+}
+
+#cameraButton {
+    background: var(--accent);
+    color: white;
+}
+
+#cameraButton:hover:not(:disabled) {
+    background: var(--header-bg);
+}
+
+#micButton {
+    background: var(--accent);
+    color: white;
+}
+
+#micButton:hover:not(:disabled) {
+    background: var(--header-bg);
+}
+
+#connectButton {
+    background: var(--call-btn-bg);
+    color: #1d2733; /* Dark text for readability on green background */
+    font-weight: 600;
+}
+
+#connectButton:hover:not(:disabled) {
+    background: #5cdb73;
+}
+
+#uploadVideoButton {
+    background: var(--search-bg);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+#uploadVideoButton:hover:not(:disabled) {
+    background: #ab9bce;
+    color: white;
+}
+
+#openDeepLiveCamButton {
+    background: linear-gradient(135deg, var(--accent) 0%, #a855f7 100%);
+    color: white;
+    font-weight: 600;
+    border: none;
+    box-shadow: 0 4px 6px -1px rgba(168, 85, 247, 0.2), 0 2px 4px -2px rgba(168, 85, 247, 0.2);
+}
+
+#openDeepLiveCamButton:hover:not(:disabled) {
+    background: linear-gradient(135deg, #a855f7 0%, var(--accent) 100%);
+    box-shadow: 0 10px 15px -3px rgba(168, 85, 247, 0.3), 0 4px 6px -4px rgba(168, 85, 247, 0.3);
+}
+
+#modeToggleButton {
+    background: var(--numpad-bg);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+#modeToggleButton:not(:disabled) {
+    background: var(--accent);
+    color: white;
+}
+
+#modeToggleButton:not(:disabled):hover {
+    background: var(--header-bg);
+}
+
+#modeToggleButton.video-mode {
+    background: var(--header-bg);
+    color: white;
+}
+
+#modeToggleButton.video-mode:hover:not(:disabled) {
+    background: var(--accent);
+}
+
+.video-status-text {
+    font-size: 14px;
+    color: var(--accent);
+    font-style: italic;
+    align-self: center;
+    margin-left: 8px;
+    font-weight: 600;
+}
+
+#openDeepLiveCamButton {
+    min-width: 200px;
+}
+
+#openDeepLiveCamButton.dlc-active {
+    background: linear-gradient(135deg, #ef4444 0%, #f43f5e 100%) !important;
+    box-shadow: 0 4px 6px -1px rgba(239, 68, 68, 0.2), 0 2px 4px -2px rgba(239, 68, 68, 0.2) !important;
+}
+
+#openDeepLiveCamButton.dlc-active:hover:not(:disabled) {
+    background: linear-gradient(135deg, #f43f5e 0%, #ef4444 100%) !important;
+    box-shadow: 0 10px 15px -3px rgba(239, 68, 68, 0.3), 0 4px 6px -4px rgba(239, 68, 68, 0.3) !important;
+}

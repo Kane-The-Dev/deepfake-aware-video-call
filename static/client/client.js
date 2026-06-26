@@ -19,6 +19,14 @@ const roundTripAverage = document.querySelector("#roundTripAverage");
 const lastRoundTripMs = document.querySelector("#lastRoundTripMs");
 const samplesSent = document.querySelector("#samplesSent");
 
+// Video loop controls
+const loopVideo = document.querySelector("#loopVideo");
+const uploadVideoButton = document.querySelector("#uploadVideoButton");
+const openDeepLiveCamButton = document.querySelector("#openDeepLiveCamButton");
+const videoUploadInput = document.querySelector("#videoUploadInput");
+const modeToggleButton = document.querySelector("#modeToggleButton");
+const videoStatusText = document.querySelector("#videoStatusText");
+
 let socket = null;
 let pc = null;
 let localStream = new MediaStream();
@@ -26,10 +34,34 @@ let hasCamera = false;
 let hasMic = false;
 let isConnected = false;
 
+// Streaming mode state
+let currentMode = "camera"; // "camera" or "video"
+let cachedVideoUrl = null;
+
 let localVideoTrack = null;
 let localAudioTrack = null;
 let videoSender = null;
 let audioSender = null;
+
+// Deep-Live-Cam state & elements
+let isDeepLiveCamActive = false;
+let isProcessingLoopRunning = false;
+let inFlightFrame = false;
+let lastFrameSentTime = 0;
+let lastProcessedImg = null;
+
+const rawVideoElement = document.createElement("video");
+rawVideoElement.muted = true;
+rawVideoElement.playsInline = true;
+rawVideoElement.autoplay = true;
+rawVideoElement.style.display = "none";
+document.body.appendChild(rawVideoElement);
+
+const processingCanvas = document.createElement("canvas");
+const processingCtx = processingCanvas.getContext("2d");
+
+const processedCanvas = document.createElement("canvas");
+const processedCtx = processedCanvas.getContext("2d");
 
 // Initialize avatar with client name
 if (clientAvatarChar) {
@@ -57,7 +89,7 @@ function startConnection() {
 
     socket.onmessage = async (msg) => {
         const data = JSON.parse(msg.data);
-        console.log("FROM HOST:", data);
+        console.log("FROM HOST/SERVER:", data);
 
         if (data.type === "answer") {
             await pc.setRemoteDescription(data.answer);
@@ -72,6 +104,33 @@ function startConnection() {
             closeCall();
         }
 
+        if (data.type === "deeplivecam-status") {
+            isDeepLiveCamActive = data.active;
+            console.log("Deep-Live-Cam active status:", isDeepLiveCamActive);
+            if (openDeepLiveCamButton) {
+                if (isDeepLiveCamActive) {
+                    openDeepLiveCamButton.textContent = "Close Deep-Live-Cam";
+                    openDeepLiveCamButton.classList.add("dlc-active");
+                } else {
+                    openDeepLiveCamButton.textContent = "Open Deep-Live-Cam";
+                    openDeepLiveCamButton.classList.remove("dlc-active");
+                }
+            }
+            if (hasCamera) {
+                await transitionCameraTrack();
+            }
+        }
+
+        if (data.type === "processed-frame") {
+            if (isDeepLiveCamActive && isProcessingLoopRunning) {
+                const img = new Image();
+                img.onload = () => {
+                    lastProcessedImg = img;
+                    inFlightFrame = false;
+                };
+                img.src = data.image;
+            }
+        }
     };
 
     pc.onicecandidate = (event) => {
@@ -120,13 +179,208 @@ function resetFrameMetrics() {
     }
 }
 
+// --- Streaming mode helper functions ---
+function updateCameraButtonText() {
+    if (hasCamera) {
+        cameraButton.textContent = currentMode === "video" ? "Turn Off Video" : "Turn Off Camera";
+    } else {
+        cameraButton.textContent = currentMode === "video" ? "Turn On Video" : "Turn On Camera";
+    }
+}
+
+async function acquireVideoTrack() {
+    if (currentMode === "video") {
+        if (!cachedVideoUrl) {
+            throw new Error("No video file uploaded");
+        }
+        loopVideo.src = cachedVideoUrl;
+        await loopVideo.play();
+        const loopStream = (loopVideo.captureStream ? loopVideo.captureStream() : loopVideo.mozCaptureStream());
+        let track = loopStream.getVideoTracks()[0];
+        if (!track) {
+            track = await new Promise((resolve) => {
+                const checkTrack = () => {
+                    const t = loopStream.getVideoTracks()[0];
+                    if (t) {
+                        resolve(t);
+                    } else {
+                        setTimeout(checkTrack, 50);
+                    }
+                };
+                checkTrack();
+            });
+        }
+        return track;
+    } else {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        return stream.getVideoTracks()[0];
+    }
+}
+
+function startProcessingLoop() {
+    if (isProcessingLoopRunning) return;
+    lastProcessedImg = null;
+    inFlightFrame = false;
+    isProcessingLoopRunning = true;
+    requestAnimationFrame(processingLoop);
+}
+
+function stopProcessingLoop() {
+    isProcessingLoopRunning = false;
+    inFlightFrame = false;
+    lastProcessedImg = null;
+}
+
+function processingLoop() {
+    if (!isProcessingLoopRunning || !isDeepLiveCamActive || !hasCamera) {
+        stopProcessingLoop();
+        return;
+    }
+
+    let sourceEl = (currentMode === "video") ? loopVideo : rawVideoElement;
+
+    if (sourceEl.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !sourceEl.paused) {
+        // 1. Draw to processedCanvas
+        if (lastProcessedImg) {
+            processedCanvas.width = lastProcessedImg.width;
+            processedCanvas.height = lastProcessedImg.height;
+            processedCtx.drawImage(lastProcessedImg, 0, 0);
+        } else {
+            // Fallback before first processed frame is received
+            const width = 640;
+            const scale = width / sourceEl.videoWidth;
+            processedCanvas.width = width;
+            processedCanvas.height = sourceEl.videoHeight * scale;
+            processedCtx.drawImage(sourceEl, 0, 0, processedCanvas.width, processedCanvas.height);
+        }
+
+        // 2. Check if we should send a new frame (with 1 second timeout)
+        if (inFlightFrame && (Date.now() - lastFrameSentTime > 1000)) {
+            console.warn("Deep-Live-Cam frame processing timeout, resetting inFlightFrame");
+            inFlightFrame = false;
+        }
+
+        if (!inFlightFrame) {
+            const width = 640;
+            const scale = width / sourceEl.videoWidth;
+            processingCanvas.width = width;
+            processingCanvas.height = sourceEl.videoHeight * scale;
+            processingCtx.drawImage(sourceEl, 0, 0, processingCanvas.width, processingCanvas.height);
+
+            processingCanvas.toBlob((blob) => {
+                if (!blob || !isProcessingLoopRunning || inFlightFrame) {
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    if (socket && socket.readyState === WebSocket.OPEN && isDeepLiveCamActive && isProcessingLoopRunning && !inFlightFrame) {
+                        inFlightFrame = true;
+                        lastFrameSentTime = Date.now();
+                        socket.send(JSON.stringify({
+                            type: "process-frame",
+                            frameId: Date.now().toString(),
+                            image: reader.result
+                        }));
+                    }
+                };
+                reader.readAsDataURL(blob);
+            }, "image/jpeg", 0.75);
+        }
+    }
+
+    requestAnimationFrame(processingLoop);
+}
+
+async function transitionCameraTrack() {
+    stopProcessingLoop();
+
+    const oldVideoTrack = localVideoTrack;
+    const oldRawStream = rawVideoElement.srcObject;
+
+    try {
+        let newTrack = null;
+        if (isDeepLiveCamActive) {
+            let rawTrack;
+            if (currentMode === "video") {
+                if (!cachedVideoUrl) {
+                    throw new Error("No video file uploaded");
+                }
+                loopVideo.src = cachedVideoUrl;
+                await loopVideo.play();
+                const loopStream = (loopVideo.captureStream ? loopVideo.captureStream() : loopVideo.mozCaptureStream());
+                rawTrack = loopStream.getVideoTracks()[0];
+            } else {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                rawTrack = stream.getVideoTracks()[0];
+                rawVideoElement.srcObject = new MediaStream([rawTrack]);
+                await rawVideoElement.play();
+            }
+
+            processedCanvas.width = 640;
+            processedCanvas.height = 480;
+
+            startProcessingLoop();
+
+            const processedStream = processedCanvas.captureStream(30);
+            newTrack = processedStream.getVideoTracks()[0];
+        } else {
+            if (currentMode === "video") {
+                if (!cachedVideoUrl) {
+                    throw new Error("No video file uploaded");
+                }
+                loopVideo.src = cachedVideoUrl;
+                await loopVideo.play();
+                const loopStream = (loopVideo.captureStream ? loopVideo.captureStream() : loopVideo.mozCaptureStream());
+                newTrack = loopStream.getVideoTracks()[0];
+            } else {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                newTrack = stream.getVideoTracks()[0];
+            }
+        }
+
+        if (oldVideoTrack) {
+            localStream.removeTrack(oldVideoTrack);
+        }
+        localVideoTrack = newTrack;
+        localStream.addTrack(localVideoTrack);
+        localVideo.srcObject = localStream;
+
+        if (videoSender) {
+            await videoSender.replaceTrack(localVideoTrack);
+        } else if (isConnected) {
+            videoSender = pc.addTrack(localVideoTrack, localStream);
+            await sendOffer();
+        }
+
+        if (oldVideoTrack) {
+            oldVideoTrack.stop();
+        }
+        if (oldRawStream) {
+            oldRawStream.getTracks().forEach(t => t.stop());
+        }
+    } catch (err) {
+        console.error("Error transitioning camera track:", err);
+    }
+}
+
+function stopActiveVideoTrack() {
+    if (localVideoTrack) {
+        localVideoTrack.stop();
+        localStream.removeTrack(localVideoTrack);
+        localVideoTrack = null;
+    }
+    if (rawVideoElement.srcObject) {
+        rawVideoElement.srcObject.getTracks().forEach(t => t.stop());
+        rawVideoElement.srcObject = null;
+    }
+    loopVideo.pause();
+}
+
 // --- Stop all local media ---
 
 function stopLocalMedia() {
-    if (localVideoTrack) {
-        localVideoTrack.stop();
-        localVideoTrack = null;
-    }
+    stopActiveVideoTrack();
     if (localAudioTrack) {
         localAudioTrack.stop();
         localAudioTrack = null;
@@ -139,7 +393,7 @@ function stopLocalMedia() {
     hasCamera = false;
     hasMic = false;
 
-    cameraButton.textContent = "Turn On Camera";
+    updateCameraButtonText();
     micButton.textContent = "Turn On Mic";
 
     showAvatar();
@@ -169,16 +423,14 @@ function closeCall() {
     startConnection();
 }
 
-// --- Camera toggle ---
+// --- Camera/Video source toggle ---
 
 cameraButton.addEventListener("click", async () => {
     if (hasCamera) {
-        // Turn OFF camera
-        if (localVideoTrack) {
-            localVideoTrack.stop();
-            localStream.removeTrack(localVideoTrack);
-            localVideoTrack = null;
-        }
+        // Turn OFF video source
+        stopActiveVideoTrack();
+        stopProcessingLoop();
+
         // If connected, replace the track on the sender with null
         if (videoSender) {
             try { await videoSender.replaceTrack(null); } catch (e) { /* ignore */ }
@@ -189,37 +441,26 @@ cameraButton.addEventListener("click", async () => {
         }
 
         hasCamera = false;
-        cameraButton.textContent = "Turn On Camera";
+        updateCameraButtonText();
         showAvatar();
-        statusText.textContent = "Camera turned off";
+        statusText.textContent = currentMode === "video" ? "Video stream stopped" : "Camera turned off";
     } else {
-        // Turn ON camera
+        // Turn ON video source
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-            localVideoTrack = stream.getVideoTracks()[0];
-            localStream.addTrack(localVideoTrack);
-            localVideo.srcObject = localStream;
-
-            // If we already have a sender, just swap the track in (no renegotiation)
-            if (videoSender) {
-                await videoSender.replaceTrack(localVideoTrack);
-            } else if (isConnected) {
-                // First time adding video mid-call — need to add track and renegotiate
-                videoSender = pc.addTrack(localVideoTrack, localStream);
-                await sendOffer();
-            }
+            hasCamera = true;
+            await transitionCameraTrack();
 
             if (isConnected && socket && socket.readyState === WebSocket.OPEN) {
                 socket.send(JSON.stringify({ type: "camera-on" }));
             }
 
-            hasCamera = true;
-            cameraButton.textContent = "Turn Off Camera";
+            updateCameraButtonText();
             hideAvatar();
-            statusText.textContent = "Camera is ready";
+            statusText.textContent = currentMode === "video" ? "Streaming video loop" : "Camera is ready";
         } catch (err) {
-            console.error("Error starting camera:", err);
-            statusText.textContent = "Failed to access camera";
+            console.error("Error starting video source:", err);
+            hasCamera = false;
+            statusText.textContent = currentMode === "video" ? "Failed to start video stream" : "Failed to access camera";
         }
     }
 });
@@ -324,4 +565,143 @@ closeCallButton.addEventListener("click", closeCall);
 logoutButton.addEventListener("click", () => {
     sessionStorage.removeItem("displayName");
     window.location.href = "index.html";
+});
+
+// --- Open/Close Deep-Live-Cam ---
+if (openDeepLiveCamButton) {
+    openDeepLiveCamButton.addEventListener("click", async () => {
+        openDeepLiveCamButton.disabled = true;
+        const originalText = openDeepLiveCamButton.textContent;
+        
+        if (isDeepLiveCamActive) {
+            openDeepLiveCamButton.textContent = "Stopping...";
+            try {
+                const response = await fetch("/api/stop-deeplivecam", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    }
+                });
+                const data = await response.json();
+                if (data.status === "success") {
+                    statusText.textContent = "Deep-Live-Cam stopped successfully";
+                } else {
+                    console.error("Failed to stop Deep-Live-Cam:", data.message);
+                    statusText.textContent = "Error: " + data.message;
+                    openDeepLiveCamButton.disabled = false;
+                    openDeepLiveCamButton.textContent = originalText;
+                }
+            } catch (err) {
+                console.error("Network error stopping Deep-Live-Cam:", err);
+                statusText.textContent = "Error: Network issue stopping Deep-Live-Cam";
+                openDeepLiveCamButton.disabled = false;
+                openDeepLiveCamButton.textContent = originalText;
+            }
+        } else {
+            openDeepLiveCamButton.textContent = "Launching...";
+            try {
+                const response = await fetch("/api/run-deeplivecam", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    }
+                });
+                const data = await response.json();
+                if (data.status === "success") {
+                    statusText.textContent = "Deep-Live-Cam started successfully";
+                } else {
+                    console.error("Failed to start Deep-Live-Cam:", data.message);
+                    statusText.textContent = "Error: " + data.message;
+                    openDeepLiveCamButton.disabled = false;
+                    openDeepLiveCamButton.textContent = originalText;
+                }
+            } catch (err) {
+                console.error("Network error starting Deep-Live-Cam:", err);
+                statusText.textContent = "Error: Network issue starting Deep-Live-Cam";
+                openDeepLiveCamButton.disabled = false;
+                openDeepLiveCamButton.textContent = originalText;
+            }
+        }
+    });
+}
+
+// --- Video Upload Handling ---
+uploadVideoButton.addEventListener("click", () => {
+    videoUploadInput.click();
+});
+
+videoUploadInput.addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    // Cache the video file in memory (Object URL)
+    if (cachedVideoUrl) {
+        URL.revokeObjectURL(cachedVideoUrl);
+    }
+    cachedVideoUrl = URL.createObjectURL(file);
+    loopVideo.src = cachedVideoUrl;
+    loopVideo.load();
+
+    // Enable the mode toggle button
+    modeToggleButton.disabled = false;
+    videoStatusText.textContent = `Video cached: ${file.name}`;
+
+    // If the user is currently in video mode AND streaming, update the track instantly
+    if (currentMode === "video" && hasCamera) {
+        try {
+            await transitionCameraTrack();
+            statusText.textContent = "Streaming new video loop";
+        } catch (err) {
+            console.error("Error updating looping video:", err);
+            statusText.textContent = "Failed to update video stream";
+        }
+    }
+});
+
+// --- Mode Toggle Handling ---
+modeToggleButton.addEventListener("click", async () => {
+    if (currentMode === "camera") {
+        // Switch to Video mode
+        currentMode = "video";
+        modeToggleButton.textContent = "Mode: Video";
+        modeToggleButton.classList.add("video-mode");
+        updateCameraButtonText();
+
+        if (hasCamera) {
+            try {
+                await transitionCameraTrack();
+                statusText.textContent = "Switched to video loop stream";
+            } catch (err) {
+                console.error("Error swapping to video track:", err);
+                statusText.textContent = "Failed to load video stream";
+            }
+        }
+    } else {
+        // Switch to Camera mode
+        currentMode = "camera";
+        modeToggleButton.textContent = "Mode: Camera";
+        modeToggleButton.classList.remove("video-mode");
+        updateCameraButtonText();
+
+        if (hasCamera) {
+            try {
+                await transitionCameraTrack();
+                statusText.textContent = "Switched to webcam stream";
+            } catch (err) {
+                console.error("Error swapping to webcam track:", err);
+                statusText.textContent = "Failed to access camera";
+
+                // If camera start fails, toggle camera state off
+                hasCamera = false;
+                updateCameraButtonText();
+                showAvatar();
+                if (videoSender) {
+                    try { await videoSender.replaceTrack(null); } catch (e) { }
+                }
+                if (isConnected && socket && socket.readyState === WebSocket.OPEN) {
+                    socket.send(JSON.stringify({ type: "camera-off" }));
+                }
+            }
+        }
+    }
 });
