@@ -16,7 +16,7 @@
     /* search-bar fill                */
     --header-bg: #b386ea;
     /* purple header bar              */
-    --text-sub: #ad83e1;
+    --text-sub: #b386ea;
     /* muted phone / subtitle text    */
     --accent: #664292;
     /* dark-purple headings / names   */
@@ -84,12 +84,12 @@ button {
     border-radius: 6px;
     padding: 10px 14px;
     color: white;
-    background: #2563eb;
+    background: var(--page-bg);
     cursor: pointer;
 }
 
 button:hover:not(:disabled) {
-    background: #1d4ed8;
+    filter: brightness(1.1);
 }
 
 button:disabled {
@@ -290,6 +290,63 @@ body.login-page main {
 .app-screen {
     display: grid;
     gap: 24px;
+}
+
+.client-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.left-column,
+.right-column {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.video-preview-card {
+    width: 760px;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+}
+
+.video-preview-card .video-container {
+    width: 100%;
+    height: 100%;
+    min-height: unset;
+}
+
+.left-button-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: nowrap;
+    justify-content: stretch;
+    width: 100%;
+}
+
+.close-call-row {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.control-action-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 56px;
+    white-space: nowrap;
+}
+
+.metrics-panel {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+}
+
+.right-action-stack {
+    display: grid;
+    gap: 12px;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -557,7 +614,7 @@ body.login-page main {
 }
 
 .chat-header-action-btn:hover:not(:disabled) {
-    background: #bba3d6;
+    filter: brightness(1.1);
     transform: scale(1.05);
 }
 
@@ -566,7 +623,7 @@ body.login-page main {
 }
 
 .chat-header-action-btn.call-action-btn:hover:not(:disabled) {
-    background: #22c55e;
+    filter: brightness(1.1);
 }
 
 .chat-header-action-btn img {
@@ -792,7 +849,7 @@ body.login-page main {
 }
 
 .contact-call-btn:hover:not(:disabled) {
-    background: #22c55e;
+    filter: brightness(1.1);
     transform: scale(1.05);
 }
 
@@ -1067,31 +1124,36 @@ body.login-page main {
     gap: 10px;
     background: var(--darker-bg);
     /* Dark purple translucent pill */
-    padding: 10px;
-    border-radius: 40px;
+    padding: 12px;
+    border-radius: 30px;
     box-shadow: var(--shadow);
 }
 
 .control-btn {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    border-radius: 50%;
-    font-size: 0;
-    padding: 0;
+    width: 60px;
+    height: 45px;
+    min-height: 45px;
+
     box-sizing: border-box;
-    color: white;
-    background: rgba(255, 255, 255, 0.25);
     border: none;
+    border-radius: 24px;
+
+    background: rgba(255, 255, 255, 0.25);
+    color: white;
+    font-size: 0;
+
     display: flex;
     align-items: center;
     justify-content: center;
+
     cursor: pointer;
     transition: background 0.2s, transform 0.1s;
+
+    padding: 0;
 }
 
 .control-btn:hover {
-    background: rgba(255, 255, 255, 0.4);
+    filter: brightness(1.1);
 }
 
 .control-btn:active {
@@ -1125,9 +1187,9 @@ body.login-page main {
 
 /* Divider inside control bar */
 .control-divider {
-    width: 1px;
-    height: 24px;
-    background: rgba(255, 255, 255, 0.4);
+    width: 1.5px;
+    height: 32px;
+    background: var(--text-sub);
     margin: 0 8px;
     display: inline-block;
 }
@@ -1238,7 +1300,7 @@ body.login-page main {
     padding: 0;
     flex-shrink: 0;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.40);
+    background: var(--accent);
     box-shadow: var(--shadow);
     display: flex;
     align-items: center;
@@ -1247,7 +1309,7 @@ body.login-page main {
 }
 
 .numpad-backspace-btn:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.60);
+    background: var(--text-sub);
 }
 
 .numpad-backspace-btn:active {
@@ -1284,7 +1346,7 @@ body.login-page main {
 }
 
 .numpad button:hover:not(:disabled) {
-    background: #e4d9f5;
+    background: var(--page-bg);
 }
 
 .numpad button:active {
@@ -1316,7 +1378,7 @@ body.login-page main {
 }
 
 .call-button:hover:not(:disabled) {
-    background: #22c55e;
+    filter: brightness(1.1);
 }
 
 .call-button:active {
@@ -1487,7 +1549,7 @@ body.login-page main {
 }
 
 .danger-button:active {
-    transform: scale(0.95);
+    transform: scale(0.96);
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1646,7 +1708,7 @@ body.login-page main {
 
 .metrics-panel {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: 1fr;
     gap: 12px;
 }
 
