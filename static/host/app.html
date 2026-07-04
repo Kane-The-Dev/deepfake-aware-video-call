@@ -171,7 +171,8 @@
                             </div>
                         </div>
                         <div class="chat-header-actions">
-                            <button class="chat-header-action-btn call-action-btn" id="chatCallBtn" title="Call Tuan Khang">
+                            <button class="chat-header-action-btn call-action-btn" id="chatCallBtn"
+                                title="Call Tuan Khang">
                                 <img src="../resources/Call icon.png" alt="Call">
                             </button>
                             <button class="chat-header-action-btn" id="chatActionBtn"></button>
@@ -181,7 +182,9 @@
 
                     <!-- Chat messages area -->
                     <div class="chat-messages" id="chatMessages">
-                        <div class="chat-system-message" style="text-align: center; color: var(--text-sub); margin-top: 20px; font-style: italic;">Beginning of chat history with Tuan Khang</div>
+                        <div class="chat-system-message"
+                            style="text-align: center; color: var(--text-sub); margin-top: 20px; font-style: italic;">
+                            Beginning of chat history with Tuan Khang</div>
                     </div>
 
                     <!-- Chat input row -->
@@ -197,59 +200,84 @@
 
         <!-- ── CALL SCREEN (unchanged) ─────────────────────────────────────────── -->
         <section id="callScreen" class="app-screen hidden">
+            <!-- Hidden elements to satisfy host.js queries without cluttering layout -->
+            <div id="callTitle" style="display: none;"></div>
+
+            <!-- Topbar (matches dashboard topbar) -->
             <header class="topbar">
-                <div>
-                    <h1 id="callTitle">Call</h1>
-                    <p id="callStatus">Waiting for client stream</p>
+                <div class="topbar-logo" id="callLogo"></div>
+                <div class="user-container">
+                    <span class="welcome-label">Welcome,&nbsp;<span id="callUserName" class="user-name"></span></span>
+                    <button id="callLogoutButton" class="topbar-action-btn" title="Logout">
+                        <img src="../resources/Log out icon.png" alt="Logout">
+                    </button>
                 </div>
-                <button id="backButton" class="secondary-button">Back</button>
             </header>
 
-            <section class="videos">
-                <div>
-                    <h2>Client Stream</h2>
-                    <div class="video-container">
+            <!-- Call Grid Body -->
+            <div class="call-grid">
+                <!-- Left: Remote Video / Client Stream -->
+                <div class="video-card client-view">
+                    <div class="video-wrapper">
                         <video id="remoteVideo" class="hidden" autoplay playsinline controls></video>
                         <div id="remoteAvatarPlaceholder" class="video-avatar-placeholder">
                             <div class="video-avatar" id="remoteAvatarChar">C</div>
-                            <span id="remoteAvatarName" class="video-avatar-name">Client</span>
                         </div>
+                        <span id="remoteAvatarName" class="video-avatar-name">Client</span>
                         <div id="remoteMuteIndicator" class="mute-indicator muted"></div>
                     </div>
                 </div>
 
-                <div>
-                    <h2>Host Preview</h2>
-                    <div class="video-container">
-                        <video id="localPreview" class="hidden" autoplay playsinline muted></video>
-                        <div id="hostAvatarPlaceholder" class="video-avatar-placeholder">
-                            <div class="video-avatar" id="hostAvatarChar">H</div>
-                            <span id="hostAvatarName" class="video-avatar-name">Host Name</span>
+                <!-- Right Column -->
+                <div class="right-column">
+                    <!-- Host Preview -->
+                    <div class="video-card host-view">
+                        <div class="video-wrapper">
+                            <video id="localPreview" class="hidden" autoplay playsinline muted></video>
+                            <div id="hostAvatarPlaceholder" class="video-avatar-placeholder">
+                                <div class="video-avatar" id="hostAvatarChar">H</div>
+                                <span class="you-label">You</span>
+                                <span id="hostAvatarName" style="display: none;">Host Name</span>
+                            </div>
+                            <div id="localMuteIndicator" class="mute-indicator muted"></div>
                         </div>
-                        <div id="localMuteIndicator" class="mute-indicator muted"></div>
+                    </div>
+
+                    <!-- Log Panel -->
+                    <div class="log-card">
+                        <div class="log-header">Log</div>
+                        <div class="log-content">
+                            <div class="log-item">
+                                <span class="log-label">Sampled FPS</span>
+                                <strong id="sampledFps">30.00 fps</strong>
+                            </div>
+                            <div class="log-item">
+                                <span class="log-label">Avg processing time</span>
+                                <strong id="averageProcessMs">3.00 ms</strong>
+                            </div>
+                            <div class="log-item">
+                                <span class="log-label">Face detected</span>
+                                <strong id="faceDetectionRate">0%</strong>
+                            </div>
+                            <div class="log-item">
+                                <span class="log-label">Deepfake score</span>
+                                <strong id="callStatus">Waiting for client stream</strong>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </section>
-
-            <div class="controls">
-                <button id="hostCameraButton">Turn On Camera</button>
-                <button id="hostMicButton">Turn On Mic</button>
             </div>
 
-            <section class="metrics-panel">
-                <div class="metric-card">
-                    <span class="metric-label">Sampled FPS</span>
-                    <strong id="sampledFps">0.0 fps</strong>
+            <!-- Bottom Control Bar -->
+            <div class="call-controls-wrapper">
+                <div class="call-controls-bar">
+                    <button id="hostMicButton" class="control-btn mic-btn"></button>
+                    <button id="hostCameraButton" class="control-btn cam-btn"></button>
+                    <button id="emojiButton" class="control-btn emoji-btn"></button>
+                    <span class="control-divider"></span>
+                    <button id="backButton" class="control-btn exit-btn"></button>
                 </div>
-                <div class="metric-card">
-                    <span class="metric-label">Avg processing</span>
-                    <strong id="averageProcessMs">0.00 ms</strong>
-                </div>
-                <div class="metric-card">
-                    <span class="metric-label">Face detected</span>
-                    <strong id="faceDetectionRate">0%</strong>
-                </div>
-            </section>
+            </div>
         </section>
     </main>
 
@@ -266,6 +294,53 @@
         </div>
     </div>
 
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const u1 = document.querySelector("#userName");
+            const u2 = document.querySelector("#callUserName");
+            if (u1 && u2) {
+                u2.textContent = u1.textContent;
+                const obs = new MutationObserver(() => {
+                    u2.textContent = u1.textContent;
+                });
+                obs.observe(u1, { childList: true, characterData: true, subtree: true });
+            }
+            const callLogout = document.querySelector("#callLogoutButton");
+            if (callLogout) {
+                callLogout.addEventListener("click", () => {
+                    sessionStorage.removeItem("displayName");
+                    window.location.href = "index.html";
+                });
+            }
+
+            // Toggle active state for mic/cam buttons based on text content
+            const camBtn = document.querySelector("#hostCameraButton");
+            const micBtn = document.querySelector("#hostMicButton");
+
+            const updateStates = () => {
+                if (camBtn) {
+                    if (camBtn.textContent.includes("Off")) {
+                        camBtn.classList.add("active");
+                    } else {
+                        camBtn.classList.remove("active");
+                    }
+                }
+                if (micBtn) {
+                    if (micBtn.textContent.includes("Off")) {
+                        micBtn.classList.add("active");
+                    } else {
+                        micBtn.classList.remove("active");
+                    }
+                }
+            };
+
+            const btnObserver = new MutationObserver(updateStates);
+            if (camBtn) btnObserver.observe(camBtn, { childList: true });
+            if (micBtn) btnObserver.observe(micBtn, { childList: true });
+
+            updateStates();
+        });
+    </script>
     <script src="host.js"></script>
 </body>
 
