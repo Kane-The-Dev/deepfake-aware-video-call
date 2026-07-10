@@ -20,42 +20,53 @@
                 </div>
             </header>
 
-            <div class="video-container">
-                <video id="localVideo" class="hidden" autoplay playsinline muted></video>
-                <video id="loopVideo" class="hidden" loop muted playsinline></video>
-                <div id="clientAvatarPlaceholder" class="video-avatar-placeholder">
-                    <div class="video-avatar" id="clientAvatarChar">C</div>
-                    <span id="clientAvatarName" class="video-avatar-name">Client Name</span>
+            <div class="client-layout">
+                <div class="left-column">
+                    <div class="video-preview-card">
+                        <div class="video-container">
+                            <video id="localVideo" class="hidden" autoplay playsinline muted></video>
+                            <video id="loopVideo" class="hidden" loop muted playsinline></video>
+                            <div id="clientAvatarPlaceholder" class="video-avatar-placeholder">
+                                <div class="video-avatar" id="clientAvatarChar">C</div>
+                                <span id="clientAvatarName" class="video-avatar-name">Client Name</span>
+                            </div>
+                            <div id="muteIndicator" class="mute-indicator muted"></div>
+                        </div>
+                    </div>
+                    <div class="left-button-row">
+                        <button id="cameraButton" class="control-action-btn">Camera: Off</button>
+                        <button id="micButton" class="control-action-btn">Mic: Off</button>
+                        <button id="connectButton" class="control-action-btn">Connect</button>
+                    </div>
+                    <div class="close-call-row">
+                        <button id="closeCallButton" class="control-action-btn danger-button" disabled>Close Call</button>
+                    </div>
                 </div>
-                <div id="muteIndicator" class="mute-indicator muted"></div>
-            </div>
 
-            <div class="controls">
-                <button id="cameraButton">Turn On Camera</button>
-                <button id="micButton">Turn On Mic</button>
-                <button id="connectButton">Connect To Nearby Host</button>
-                <button id="uploadVideoButton" class="secondary-button">Upload Video</button>
-                <button id="openDeepLiveCamButton" class="secondary-button">Open Deep-Live-Cam</button>
-                <button id="modeToggleButton" class="secondary-button" disabled>Mode: Camera</button>
-                <button id="closeCallButton" class="danger-button" disabled>Close Call</button>
-                <input type="file" id="videoUploadInput" accept="video/*" class="hidden">
-                <span id="videoStatusText" class="video-status-text">No video uploaded</span>
+                <div class="right-column">
+                    <div class="right-action-stack">
+                        <button id="uploadVideoButton" class="secondary-button">Upload Video</button>
+                        <span id="videoStatusText" class="video-status-text">No video uploaded</span>
+                        <button id="modeToggleButton" class="secondary-button" disabled>Mode: Camera</button>
+                        <button id="openDeepLiveCamButton" class="secondary-button">Open Deep-Live-Cam</button>
+                        <input type="file" id="videoUploadInput" accept="video/*" class="hidden">
+                    </div>
+                    <section class="metrics-panel">
+                        <div class="metric-card">
+                            <span class="metric-label">Round-trip avg</span>
+                            <strong id="roundTripAverage">0.00 ms</strong>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Last sample</span>
+                            <strong id="lastRoundTripMs">0.00 ms</strong>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Samples sent</span>
+                            <strong id="samplesSent">0</strong>
+                        </div>
+                    </section>
+                </div>
             </div>
-
-            <section class="metrics-panel">
-                <div class="metric-card">
-                    <span class="metric-label">Round-trip avg</span>
-                    <strong id="roundTripAverage">0.00 ms</strong>
-                </div>
-                <div class="metric-card">
-                    <span class="metric-label">Last sample</span>
-                    <strong id="lastRoundTripMs">0.00 ms</strong>
-                </div>
-                <div class="metric-card">
-                    <span class="metric-label">Samples sent</span>
-                    <strong id="samplesSent">0</strong>
-                </div>
-            </section>
         </section>
     </main>
 
