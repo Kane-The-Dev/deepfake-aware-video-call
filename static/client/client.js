@@ -181,11 +181,7 @@ function resetFrameMetrics() {
 
 // --- Streaming mode helper functions ---
 function updateCameraButtonText() {
-    if (hasCamera) {
-        cameraButton.textContent = currentMode === "video" ? "Turn Off Video" : "Turn Off Camera";
-    } else {
-        cameraButton.textContent = currentMode === "video" ? "Turn On Video" : "Turn On Camera";
-    }
+    cameraButton.textContent = hasCamera ? "Camera: On" : "Camera: Off";
 }
 
 async function acquireVideoTrack() {
@@ -394,7 +390,7 @@ function stopLocalMedia() {
     hasMic = false;
 
     updateCameraButtonText();
-    micButton.textContent = "Turn On Mic";
+    micButton.textContent = "Mic: On";
 
     showAvatar();
     updateMuteIndicator(true);
@@ -496,7 +492,7 @@ micButton.addEventListener("click", async () => {
         }
 
         hasMic = false;
-        micButton.textContent = "Turn On Mic";
+        micButton.textContent = "Mic: Off";
         statusText.textContent = "Microphone turned off";
         updateMuteIndicator(true);
     } else {
@@ -518,7 +514,7 @@ micButton.addEventListener("click", async () => {
             }
 
             hasMic = true;
-            micButton.textContent = "Turn Off Mic";
+            micButton.textContent = "Mic: On";
             statusText.textContent = "Microphone is ready";
             updateMuteIndicator(false);
         } catch (err) {

@@ -4,28 +4,32 @@
    Change these variables to re-theme the entire dashboard at once.
 ═══════════════════════════════════════════════════════════════════ */
 :root {
-    --page-bg: #EFEBF6;
+    --page-bg: #f9f7fd;
     /* lavender page background       */
-    --contact-card-bg: #EFEBF6;
+    --contact-card-bg: #f9f7fd;
     /* lavender card background       */
-    --numpad-btn-bg: #EFEBF6;
+    --numpad-btn-bg: #f9f7fd;
     /* very-light-lavender key faces  */
     --numpad-bg: #E2DBEF;
     /* muted-purple numpad container  */
-    --search-bg: #bcaddc;
+    --search-bg: #bdb5cd;
     /* search-bar fill                */
-    --header-bg: #BA8BF5;
+    --header-bg: #b386ea;
     /* purple header bar              */
-    --text-sub: #BA8BF5;
+    --text-sub: #b386ea;
     /* muted phone / subtitle text    */
-    --accent: #7445AF;
+    --accent: #664292;
     /* dark-purple headings / names   */
-    --display-border: #7445AF;
+    --display-border: #664292;
+    /* numpad input border            */
+    --darker-bg: #4a3366;
     /* numpad input border            */
     --contact-avatar-bg: #ef7171;
     /* coral avatar circles           */
     --call-btn-bg: #6BE882;
     /* green call button              */
+    --exit-btn-bg: #c73b3b;
+    /* red call button                */
     --shadow: 0 4px 4px rgba(0, 0, 0, 0.10);
     --big-shadow: 4px 8px 8px rgba(0, 0, 0, 0.10);
     --side-shadow: 8px 0 8px rgba(0, 0, 0, 0.10);
@@ -80,12 +84,12 @@ button {
     border-radius: 6px;
     padding: 10px 14px;
     color: white;
-    background: #2563eb;
+    background: var(--page-bg);
     cursor: pointer;
 }
 
 button:hover:not(:disabled) {
-    background: #1d4ed8;
+    filter: brightness(1.1);
 }
 
 button:disabled {
@@ -130,7 +134,7 @@ video.hidden {
 
 /* ═══════════════════════════════════════════════════════════════════
    LOGIN SCREEN
-   ───────────────────────────────────────────────────────────────── */
+═══════════════════════════════════════════════════════════════════ */
 
 /* Center card on page */
 body.login-page {
@@ -286,6 +290,63 @@ body.login-page main {
 .app-screen {
     display: grid;
     gap: 24px;
+}
+
+.client-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.left-column,
+.right-column {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.video-preview-card {
+    width: 760px;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+}
+
+.video-preview-card .video-container {
+    width: 100%;
+    height: 100%;
+    min-height: unset;
+}
+
+.left-button-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: nowrap;
+    justify-content: stretch;
+    width: 100%;
+}
+
+.close-call-row {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.control-action-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 56px;
+    white-space: nowrap;
+}
+
+.metrics-panel {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+}
+
+.right-action-stack {
+    display: grid;
+    gap: 12px;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -553,7 +614,7 @@ body.login-page main {
 }
 
 .chat-header-action-btn:hover:not(:disabled) {
-    background: #bba3d6;
+    filter: brightness(1.1);
     transform: scale(1.05);
 }
 
@@ -562,7 +623,7 @@ body.login-page main {
 }
 
 .chat-header-action-btn.call-action-btn:hover:not(:disabled) {
-    background: #22c55e;
+    filter: brightness(1.1);
 }
 
 .chat-header-action-btn img {
@@ -788,7 +849,7 @@ body.login-page main {
 }
 
 .contact-call-btn:hover:not(:disabled) {
-    background: #22c55e;
+    filter: brightness(1.1);
     transform: scale(1.05);
 }
 
@@ -847,12 +908,357 @@ body.login-page main {
 }
 
 /* ═══════════════════════════════════════════════════════════════════
+   NEW CALL SCREEN STYLES
+═══════════════════════════════════════════════════════════════════ */
+#callScreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--accent);
+    gap: 0;
+    z-index: 100;
+}
+
+#callScreen .topbar {
+    background: var(--header-bg);
+    border-radius: 0;
+    padding: 0 40px;
+    height: 60px;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+/* Call layout grid */
+.call-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 24px;
+    padding: 24px;
+    box-sizing: border-box;
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+}
+
+.client-view {
+    height: auto;
+    align-self: center;
+    justify-self: center;
+}
+
+.right-column {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    height: 100%;
+    min-height: 0;
+}
+
+.host-view {
+    height: auto;
+    flex-shrink: 0;
+}
+
+/* Video cards inside Call Screen */
+.video-card {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    background: var(--text-sub);
+    aspect-ratio: 16 / 9;
+    max-width: 100%;
+    max-height: 100%;
+    width: 100%;
+}
+
+.video-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.video-wrapper video {
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
+    margin: -1px;
+    object-fit: cover;
+    display: block;
+}
+
+/* Custom avatar circle matching the grey circles in the new design */
+.video-avatar-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    background: transparent;
+}
+
+.video-avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: var(--numpad-bg);
+    /* Gray circle placeholder mapped to theme numpad-bg */
+    color: var(--accent);
+    font-size: 32px;
+    font-weight: bold;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: var(--shadow);
+}
+
+/* Labels on the video streams */
+.video-avatar-name {
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.client-view .video-avatar-name {
+    position: absolute;
+    bottom: 24px;
+    left: 24px;
+    color: white;
+    font-size: 20px;
+    font-weight: 700;
+    z-index: 10;
+}
+
+.you-label {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 700;
+    margin-top: 4px;
+}
+
+.hidden-metadata {
+    display: none !important;
+}
+
+/* Log Panel */
+.log-card {
+    background: var(--text-sub);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex: 1;
+    box-shadow: var(--shadow);
+}
+
+.log-header {
+    background: var(--text-sub);
+    padding: 12px 24px;
+    color: white;
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.log-content {
+    background: var(--page-bg);
+    /* Light-colored box */
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.log-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.log-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    /* Dark purple label */
+    text-transform: uppercase;
+}
+
+.log-item strong {
+    font-size: 20px;
+    color: var(--accent);
+    font-weight: 700;
+}
+
+/* Call controls styling */
+.call-controls-wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    padding-bottom: 24px;
+    flex-shrink: 0;
+}
+
+.call-controls-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--darker-bg);
+    /* Dark purple translucent pill */
+    padding: 12px;
+    border-radius: 30px;
+    box-shadow: var(--shadow);
+}
+
+.control-btn {
+    width: 60px;
+    height: 45px;
+    min-height: 45px;
+
+    box-sizing: border-box;
+    border: none;
+    border-radius: 24px;
+
+    background: rgba(255, 255, 255, 0.25);
+    color: white;
+    font-size: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+
+    padding: 0;
+}
+
+.control-btn:hover {
+    filter: brightness(1.1);
+}
+
+.control-btn:active {
+    transform: scale(0.95);
+}
+
+/* Mic, Cam, Emoji color buttons */
+.mic-btn,
+.cam-btn,
+.emoji-btn {
+    background: var(--header-bg);
+    /* Lavender buttons */
+    color: white;
+}
+
+.mic-btn:hover,
+.cam-btn:hover,
+.emoji-btn:hover {
+    filter: brightness(1.1);
+}
+
+/* Active states for mic/cam (dynamic class added by MutationObserver) */
+.control-btn.active {
+    background: var(--page-bg) !important;
+    color: var(--accent) !important;
+}
+
+.control-btn.active::before {
+    background-color: var(--accent) !important;
+}
+
+/* Divider inside control bar */
+.control-divider {
+    width: 1.5px;
+    height: 32px;
+    background: var(--text-sub);
+    margin: 0 8px;
+    display: inline-block;
+}
+
+/* Exit button (danger color) */
+.exit-btn {
+    background: var(--exit-btn-bg);
+    /* Red exit button */
+    color: white;
+}
+
+.exit-btn:hover {
+    filter: brightness(1.1);
+}
+
+/* Square icon placeholder for controls buttons */
+.control-btn::before {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    background-color: white;
+    border-radius: 2px;
+    /* Perfect small square */
+    margin-right: 0;
+    flex-shrink: 0;
+}
+
+.emoji-btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+@media (max-width: 720px) {
+    .call-grid {
+        grid-template-columns: 1fr;
+        padding: 16px;
+        gap: 16px;
+    }
+
+    .client-view {
+        height: 260px;
+    }
+
+    .right-column {
+        height: auto;
+        gap: 16px;
+    }
+
+    .host-view {
+        height: 150px;
+    }
+
+    .call-controls-bar {
+        padding: 8px 12px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .control-btn {
+        padding: 6px 12px;
+        font-size: 14px;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
    NUMPAD SECTION
 ═══════════════════════════════════════════════════════════════════ */
 
-/* Outer container
-   ───────────────
-   border-radius: 20px as specified */
 .numpad-container {
     background: var(--numpad-bg);
     border-radius: 20px;
@@ -894,7 +1300,7 @@ body.login-page main {
     padding: 0;
     flex-shrink: 0;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.40);
+    background: var(--accent);
     box-shadow: var(--shadow);
     display: flex;
     align-items: center;
@@ -903,7 +1309,7 @@ body.login-page main {
 }
 
 .numpad-backspace-btn:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.60);
+    background: var(--text-sub);
 }
 
 .numpad-backspace-btn:active {
@@ -940,7 +1346,7 @@ body.login-page main {
 }
 
 .numpad button:hover:not(:disabled) {
-    background: #e4d9f5;
+    background: var(--page-bg);
 }
 
 .numpad button:active {
@@ -972,7 +1378,7 @@ body.login-page main {
 }
 
 .call-button:hover:not(:disabled) {
-    background: #22c55e;
+    filter: brightness(1.1);
 }
 
 .call-button:active {
@@ -984,68 +1390,6 @@ body.login-page main {
     height: 28px;
     object-fit: contain;
     transform: rotate(-135deg);
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   CALL SCREEN — CONTROLS & SECONDARY BUTTON (unchanged)
-═══════════════════════════════════════════════════════════════════ */
-.controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-
-.metrics-panel {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-}
-
-.metric-card {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 14px 16px;
-    border: 2px solid var(--accent);
-    border-radius: 10px;
-    background: var(--page-bg);
-    box-shadow: var(--shadow);
-}
-
-.metric-label {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--text-sub);
-    text-transform: uppercase;
-}
-
-.metric-card strong {
-    font-size: 18px;
-    color: var(--accent);
-}
-
-@media (max-width: 720px) {
-    .metrics-panel {
-        grid-template-columns: 1fr;
-    }
-}
-
-.secondary-button {
-    color: #1d2733;
-    background: #dbe3ec;
-}
-
-.secondary-button:hover:not(:disabled) {
-    background: #cbd5e1;
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   VIDEO LAYOUT (unchanged)
-═══════════════════════════════════════════════════════════════════ */
-.videos {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1205,7 +1549,7 @@ body.login-page main {
 }
 
 .danger-button:active {
-    transform: scale(0.95);
+    transform: scale(0.96);
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1344,12 +1688,51 @@ body.login-page main {
 
 /* Client-specific controls styling */
 .controls button {
-    border-radius: 10px !important; /* Corner radius should be 10 */
+    border-radius: 10px !important;
+    /* Corner radius should be 10 */
     transition: background 0.1s ease, transform 0.08s ease;
 }
 
 .controls button:active {
     transform: scale(0.95);
+}
+
+.secondary-button {
+    color: #1d2733;
+    background: #dbe3ec;
+}
+
+.secondary-button:hover:not(:disabled) {
+    background: #cbd5e1;
+}
+
+.metrics-panel {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+}
+
+.metric-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    background: var(--page-bg);
+    box-shadow: var(--shadow);
+}
+
+.metric-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-sub);
+    text-transform: uppercase;
+}
+
+.metric-card strong {
+    font-size: 18px;
+    color: var(--accent);
 }
 
 #cameraButton {
@@ -1372,7 +1755,8 @@ body.login-page main {
 
 #connectButton {
     background: var(--call-btn-bg);
-    color: #1d2733; /* Dark text for readability on green background */
+    color: #1d2733;
+    /* Dark text for readability on green background */
     font-weight: 600;
 }
 

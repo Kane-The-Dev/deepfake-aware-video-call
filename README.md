@@ -37,6 +37,10 @@ The project also includes an extra Deep-Live-Cam submodule for real-time face-sw
 
 ## 1. Install Requirements
 
+If you want to use virtual environment
+
+    .\venv\Scripts\activate.bat
+
 Open a terminal in this project folder, then run:
 
     git submodule update --init --recursive
