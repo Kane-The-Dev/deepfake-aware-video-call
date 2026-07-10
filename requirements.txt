@@ -4,7 +4,9 @@ uvicorn[standard]
 opencv-python
 numpy
 torch
+torchvision
 albumentations
+scikit-image
 
 # ── VCF Pipeline extras (required for preprocessing/EDA scripts) ─────────────
 pandas
