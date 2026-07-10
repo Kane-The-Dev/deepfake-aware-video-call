@@ -9,7 +9,7 @@ import numpy as np
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 
-from vcf_pipeline.inference_preprocessor import InferencePreprocessor
+from realtime import RealtimePreprocessor, create_model_adapter, get_default_profile
 
 app = FastAPI()
 
@@ -17,7 +17,9 @@ sender: WebSocket | None = None
 host: WebSocket | None = None
 deeplivecam: WebSocket | None = None
 deeplivecam_process: subprocess.Popen | None = None
-preprocessor = InferencePreprocessor()
+model_profile = get_default_profile()
+preprocessor = RealtimePreprocessor(model_profile)
+model_adapter = create_model_adapter(model_profile)
 
 
 def decode_frame(image_data: str) -> np.ndarray | None:
@@ -91,22 +93,21 @@ async def websocket_endpoint(ws: WebSocket):
             if payload and payload.get("type") == "frame-sample":
                 received_at = time.perf_counter()
                 frame = decode_frame(payload.get("image", ""))
-                processed_tensor = None
                 processing_ms = 0.0
+                preprocess_result = None
+                prediction = model_adapter.predict(None)
 
                 if frame is not None:
                     start_process = time.perf_counter()
-                    processed_tensor = preprocessor.process(frame)
+                    preprocess_result = preprocessor.process(frame)
+                    if preprocess_result.sequence_ready:
+                        prediction = model_adapter.predict(
+                            preprocess_result.model_input,
+                            metadata={"frameId": payload.get("frameId")},
+                        )
                     processing_ms = (time.perf_counter() - start_process) * 1000
 
-                # TODO: Replace stub with actual deepfake model inference.
-                # Example:
-                #   with torch.no_grad():
-                #       logits = deepfake_model(processed_tensor)
-                #       deepfake_score = torch.sigmoid(logits).item()
-                deepfake_score = None
-                if processed_tensor is not None:
-                    deepfake_score = 0.0  # stub: 0.0 = real, 1.0 = fake
+                face_detected = bool(preprocess_result and preprocess_result.face_detected)
 
                 result_message = json.dumps({
                     "type": "frame-result",
@@ -114,9 +115,29 @@ async def websocket_endpoint(ws: WebSocket):
                     "capturedAt": payload.get("capturedAt"),
                     "receivedAt": received_at,
                     "processingMs": processing_ms,
-                    "tensorShape": list(processed_tensor.shape) if processed_tensor is not None else None,
-                    "faceDetected": processed_tensor is not None,
-                    "deepfakeScore": deepfake_score,
+                    "tensorShape": preprocess_result.tensor_shape if preprocess_result else None,
+                    "faceDetected": face_detected,
+                    "sequenceReady": bool(preprocess_result and preprocess_result.sequence_ready),
+                    "sequenceAccepted": bool(preprocess_result and preprocess_result.sequence_accepted),
+                    "sequenceLength": preprocess_result.sequence_length if preprocess_result else 0,
+                    "sequenceTarget": model_profile.seq_len,
+                    "qualityScore": preprocess_result.quality_score if preprocess_result else None,
+                    "motionScore": preprocess_result.motion_score if preprocess_result else None,
+                    "ssimToPrev": preprocess_result.ssim_to_prev if preprocess_result else None,
+                    "duplicateRatio": preprocess_result.duplicate_ratio if preprocess_result else None,
+                    "missingFaceRatio": preprocess_result.missing_face_ratio if preprocess_result else None,
+                    "repairRatio": preprocess_result.repair_ratio if preprocess_result else None,
+                    "windowScore": preprocess_result.window_score if preprocess_result else None,
+                    "deepfakeScore": prediction.score,
+                    "label": prediction.label,
+                    "threshold": prediction.threshold,
+                    "modelName": prediction.model_name,
+                    "modelLoaded": prediction.model_loaded,
+                    "modelStatus": prediction.model_status,
+                    "modelError": prediction.error,
+                    "detectorStatus": preprocessor.detector_status,
+                    "pipelineStatus": preprocessor.pipeline_status,
+                    "pipelinePath": preprocessor.pipeline_path,
                 })
 
                 result_target = ws
@@ -186,4 +207,3 @@ async def stop_deeplivecam():
 
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
-

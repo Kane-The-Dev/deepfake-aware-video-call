@@ -39,6 +39,7 @@ The project also includes an extra Deep-Live-Cam submodule for real-time face-sw
 
 Open a terminal in this project folder, then run:
 
+    git submodule update --init --recursive
     pip install -r requirements.txt
 
 ## 1.1. Run With Docker
@@ -197,3 +198,22 @@ The pipeline follows this flow:
 ### 7.5. Real-Time Integration
 
 The preprocessing module is designed to plug into a WebRTC or FastAPI backend. The server can extract frames from the client stream, pass them through `InferencePreprocessor`, and send the resulting tensor into a deepfake detection model while keeping training and inference preprocessing consistent.
+
+The real-time host demo now uses a model-profile contract for the teacher
+`EfficientNet-B0 + BiLSTM` checkpoint trained from
+`../vcf-teacher-effb0-bilstm-6seq-gpudecode.ipynb`:
+
+    DEEPFAKE_MODEL_PATH=/path/to/gpudecode_b0_bilstm_6seq_best.pth \
+    python -m uvicorn server:app --host 127.0.0.1 --port 8000
+
+If `DEEPFAKE_MODEL_PATH` is not set, the demo still runs face preprocessing,
+quality/motion metrics, and the 24-frame sequence buffer. The server returns
+`modelStatus=missing_checkpoint` and leaves `deepfakeScore` empty until a
+checkpoint is provided.
+
+The real-time preprocessor consumes `vcf-dataset-pipeline` as a pinned submodule
+at `external/vcf-dataset-pipeline`. It is pinned to commit `e695f14` to match the
+teacher model contract (`seq_len=24`, `image_size=300`, `model_fps=7.5`). To use
+a different local pipeline checkout while developing, set:
+
+    VCF_PIPELINE_PATH=/path/to/vcf-dataset-pipeline
