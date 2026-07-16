@@ -297,6 +297,12 @@ body.login-page main {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     gap: 24px;
     align-items: start;
+    flex: 1;
+    height: calc(100vh - 60px);
+    width: 100%;
+    padding: 24px 40px;
+    box-sizing: border-box;
+    overflow-y: auto;
 }
 
 .left-column,
@@ -372,7 +378,8 @@ body.login-page main {
        width: 100vw;  padding-inline: 24px;
    to this rule instead.
 ═══════════════════════════════════════════════════════════════════ */
-#dashboardScreen {
+#dashboardScreen,
+#clientScreen {
     position: fixed;
     top: 0;
     left: 0;
@@ -385,7 +392,8 @@ body.login-page main {
     gap: 0;
 }
 
-#dashboardScreen .topbar {
+#dashboardScreen .topbar,
+#clientScreen .topbar {
     background: var(--header-bg);
     border-radius: 0;
     padding: 0 40px;
@@ -437,6 +445,7 @@ body.login-page main {
    Replace the inner <div class="topbar-action-icon"> with an <img>
    to use your own icon.                                               */
 #dashboardScreen .user-container button,
+#clientScreen .user-container button,
 .topbar-action-btn {
     width: 60px;
     min-height: 60px;
@@ -452,6 +461,7 @@ body.login-page main {
 }
 
 #dashboardScreen .user-container button:hover:not(:disabled),
+#clientScreen .user-container button:hover:not(:disabled),
 .topbar-action-btn:hover:not(:disabled) {
     background: transparent;
     opacity: 0.8;
@@ -459,6 +469,7 @@ body.login-page main {
 }
 
 #dashboardScreen .user-container button:active,
+#clientScreen .user-container button:active,
 .topbar-action-btn:active {
     transform: scale(0.95);
 }
@@ -943,7 +954,7 @@ body.login-page main {
     display: grid;
     grid-template-columns: 2fr 1fr;
     gap: 24px;
-    padding: 24px;
+    padding: 16px;
     box-sizing: border-box;
     flex: 1;
     min-height: 0;
@@ -983,9 +994,8 @@ body.login-page main {
 }
 
 .video-wrapper {
-    position: relative;
-    width: 100%;
-    height: 100%;
+    position: absolute;
+    inset: 0;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -997,6 +1007,7 @@ body.login-page main {
     margin: -1px;
     object-fit: cover;
     display: block;
+    min-height: 0 !important;
 }
 
 /* Custom avatar circle matching the grey circles in the new design */
@@ -1114,17 +1125,17 @@ body.login-page main {
     width: 100%;
     display: flex;
     justify-content: center;
-    padding-bottom: 24px;
+    padding-bottom: 16px;
     flex-shrink: 0;
 }
 
 .call-controls-bar {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     background: var(--darker-bg);
     /* Dark purple translucent pill */
-    padding: 12px;
+    padding: 8px;
     border-radius: 30px;
     box-shadow: var(--shadow);
 }
@@ -1637,7 +1648,8 @@ body.login-page main {
 @media (max-width: 720px) {
 
     /* Dashboard header */
-    #dashboardScreen .topbar {
+    #dashboardScreen .topbar,
+    #clientScreen .topbar {
         flex-wrap: wrap;
     }
 
@@ -1765,14 +1777,12 @@ body.login-page main {
 }
 
 #uploadVideoButton {
-    background: var(--search-bg);
-    color: var(--accent);
-    font-weight: 600;
+    background: var(--accent);
+    color: white;
 }
 
 #uploadVideoButton:hover:not(:disabled) {
-    background: #ab9bce;
-    color: white;
+    background: var(--header-bg);
 }
 
 #openDeepLiveCamButton {
@@ -1833,4 +1843,41 @@ body.login-page main {
 #openDeepLiveCamButton.dlc-active:hover:not(:disabled) {
     background: linear-gradient(135deg, #f43f5e 0%, #ef4444 100%) !important;
     box-shadow: 0 10px 15px -3px rgba(239, 68, 68, 0.3), 0 4px 6px -4px rgba(239, 68, 68, 0.3) !important;
+}
+
+.client-controls-stack {
+    display: grid;
+    gap: 12px;
+}
+
+.client-controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.client-layout .right-column {
+    gap: 12px;
+}
+
+.section-divider {
+    border: none;
+    border-top: 3px solid var(--accent);
+    margin: 8px 0;
+    width: 100%;
+}
+
+.client-layout button {
+    min-height: 40px;
+    transition: background 0.15s ease, transform 0.08s ease, box-shadow 0.15s ease;
+    box-shadow: var(--shadow);
+    font-weight: 400;
+}
+
+.client-layout button:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+.client-layout button.btn-active {
+    font-weight: 700;
 }
