@@ -1,0 +1,75 @@
+{
+  "backbone": "efficientnet_b0",
+  "decode": "gpu_nvjpeg",
+  "best_epoch": 7,
+  "best_threshold": 0.74,
+  "val_at_best": {
+    "threshold": 0.74,
+    "accuracy": 0.7673169352558665,
+    "balanced_accuracy": 0.7315257425245639,
+    "precision_real": 0.4002306805074971,
+    "recall_real": 0.6766330841728957,
+    "f1_real": 0.5029592946007972,
+    "precision_fake": 0.920291596571337,
+    "recall_fake": 0.7864184008762322,
+    "f1_fake": 0.8481045365619578,
+    "confusion_matrix": [
+      [
+        2082,
+        995
+      ],
+      [
+        3120,
+        11488
+      ]
+    ],
+    "roc_auc": 0.7866687967932238,
+    "log_loss": 1.6416629263845457
+  },
+  "test_at_default": {
+    "threshold": 0.5,
+    "accuracy": 0.7297866905096436,
+    "balanced_accuracy": 0.6929086151857258,
+    "precision_real": 0.41691190896605845,
+    "recall_real": 0.6279550827423168,
+    "f1_real": 0.5011201509255984,
+    "precision_fake": 0.8807878041852097,
+    "recall_fake": 0.7578621476291347,
+    "f1_fake": 0.8147142544339829,
+    "confusion_matrix": [
+      [
+        2125,
+        1259
+      ],
+      [
+        2972,
+        9302
+      ]
+    ],
+    "roc_auc": 0.7425469028498612,
+    "log_loss": 2.1420639032138795
+  },
+  "test_at_best": {
+    "threshold": 0.74,
+    "accuracy": 0.7183548345893473,
+    "balanced_accuracy": 0.6943922236975968,
+    "precision_real": 0.4056985294117647,
+    "recall_real": 0.6521867612293144,
+    "f1_real": 0.5002266545784225,
+    "precision_fake": 0.8848111176355451,
+    "recall_fake": 0.7365976861658791,
+    "f1_fake": 0.8039302863240263,
+    "confusion_matrix": [
+      [
+        2207,
+        1177
+      ],
+      [
+        3233,
+        9041
+      ]
+    ],
+    "roc_auc": 0.7425469028498612,
+    "log_loss": 2.1420639032138795
+  }
+}

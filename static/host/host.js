@@ -117,7 +117,8 @@ function startConnection() {
                 callStatus.textContent = "Frame received — no face detected";
             } else if (score !== null && score !== undefined) {
                 const pct = (score * 100).toFixed(1);
-                if (score > 0.7) {
+                const threshold = data.threshold !== undefined ? data.threshold : 0.7;
+                if (score >= threshold) {
                     callStatus.textContent = `Deepfake suspected! Score: ${pct}%`;
                     callStatus.style.color = "#ca3232";
                 } else {
@@ -225,7 +226,7 @@ function resetPeerConnection() {
         stream.onaddtrack = (e) => {
             handleVideoTrack(e.track);
         };
-        
+
         stream.onremovetrack = (e) => {
             if (e.track.kind === "video" && stream.getVideoTracks().length === 0) {
                 remoteVideo.classList.add("hidden");
@@ -260,7 +261,7 @@ contactCards.forEach((card) => {
         const contact = card.dataset.contact;
         const phoneEl = card.querySelector(".contact-phone");
         const formattedNumber = phoneEl ? phoneEl.textContent : number;
-        
+
         const chatContactName = document.querySelector("#chatContactName");
         const chatContactPhone = document.querySelector("#chatContactPhone");
         const chatContactAvatar = document.querySelector("#chatContactAvatar");
