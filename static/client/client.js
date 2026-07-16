@@ -4,6 +4,28 @@ if (!displayName) {
     window.location.href = "./";
 }
 
+async function requestMediaAccess(constraints) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        prompt(
+            "Media devices are blocked in insecure HTTP LAN contexts.\n\n" +
+            "To allow access, copy the URL below, paste it in a new tab, add '" + window.location.origin + "' to the list, enable it, and relaunch Chrome:",
+            "chrome://flags/#unsafely-treat-insecure-origin-as-secure"
+        );
+        throw new Error("InsecureContextError");
+    }
+
+    try {
+        return await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (err) {
+        if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+            alert("Permission to access " + (constraints.video ? "camera" : "microphone") + " was denied.\n\nPlease click the lock icon (site settings) in your browser address bar to allow access and try again.");
+        } else {
+            alert("Error accessing " + (constraints.video ? "camera" : "microphone") + ": " + err.message);
+        }
+        throw err;
+    }
+}
+
 const userName = document.querySelector("#userName");
 const statusText = document.querySelector("#status");
 const localVideo = document.querySelector("#localVideo");
@@ -62,6 +84,28 @@ const processingCtx = processingCanvas.getContext("2d");
 
 const processedCanvas = document.createElement("canvas");
 const processedCtx = processedCanvas.getContext("2d");
+
+// Web Worker used as a background-safe interval timer for the Deep-Live-Cam
+// processing loop. Unlike requestAnimationFrame or setTimeout on the main
+// thread, Worker timers are NOT throttled when the tab is hidden, so the
+// loop keeps running at ~30 fps even when the user switches to the host tab.
+const _dlcWorkerSrc = `
+let _iv = null;
+onmessage = function(e) {
+    if (e.data === 'start') {
+        if (!_iv) _iv = setInterval(function() { postMessage('tick'); }, 33);
+    } else if (e.data === 'stop') {
+        clearInterval(_iv);
+        _iv = null;
+    }
+};
+`;
+const dlcTimerWorker = new Worker(
+    URL.createObjectURL(new Blob([_dlcWorkerSrc], { type: 'application/javascript' }))
+);
+dlcTimerWorker.onmessage = function() {
+    if (isProcessingLoopRunning) processingLoop();
+};
 
 // Initialize avatar with client name
 if (clientAvatarChar) {
@@ -182,6 +226,7 @@ function resetFrameMetrics() {
 // --- Streaming mode helper functions ---
 function updateCameraButtonText() {
     cameraButton.textContent = hasCamera ? "Camera: On" : "Camera: Off";
+    cameraButton.classList.toggle("btn-active", hasCamera);
 }
 
 async function acquireVideoTrack() {
@@ -208,7 +253,7 @@ async function acquireVideoTrack() {
         }
         return track;
     } else {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        const stream = await requestMediaAccess({ video: true, audio: false });
         return stream.getVideoTracks()[0];
     }
 }
@@ -218,13 +263,14 @@ function startProcessingLoop() {
     lastProcessedImg = null;
     inFlightFrame = false;
     isProcessingLoopRunning = true;
-    requestAnimationFrame(processingLoop);
+    dlcTimerWorker.postMessage('start');
 }
 
 function stopProcessingLoop() {
     isProcessingLoopRunning = false;
     inFlightFrame = false;
     lastProcessedImg = null;
+    dlcTimerWorker.postMessage('stop');
 }
 
 function processingLoop() {
@@ -284,8 +330,6 @@ function processingLoop() {
             }, "image/jpeg", 0.75);
         }
     }
-
-    requestAnimationFrame(processingLoop);
 }
 
 async function transitionCameraTrack() {
@@ -307,7 +351,7 @@ async function transitionCameraTrack() {
                 const loopStream = (loopVideo.captureStream ? loopVideo.captureStream() : loopVideo.mozCaptureStream());
                 rawTrack = loopStream.getVideoTracks()[0];
             } else {
-                const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                const stream = await requestMediaAccess({ video: true, audio: false });
                 rawTrack = stream.getVideoTracks()[0];
                 rawVideoElement.srcObject = new MediaStream([rawTrack]);
                 await rawVideoElement.play();
@@ -330,7 +374,7 @@ async function transitionCameraTrack() {
                 const loopStream = (loopVideo.captureStream ? loopVideo.captureStream() : loopVideo.mozCaptureStream());
                 newTrack = loopStream.getVideoTracks()[0];
             } else {
-                const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                const stream = await requestMediaAccess({ video: true, audio: false });
                 newTrack = stream.getVideoTracks()[0];
             }
         }
@@ -390,7 +434,8 @@ function stopLocalMedia() {
     hasMic = false;
 
     updateCameraButtonText();
-    micButton.textContent = "Mic: On";
+    micButton.textContent = "Mic: Off";
+    micButton.classList.remove("btn-active");
 
     showAvatar();
     updateMuteIndicator(true);
@@ -412,7 +457,9 @@ function closeCall() {
     resetFrameMetrics();
     isConnected = false;
 
+    connectButton.classList.remove("hidden");
     connectButton.disabled = false;
+    closeCallButton.classList.add("hidden");
     closeCallButton.disabled = true;
     statusText.textContent = "Call closed";
 
@@ -493,12 +540,13 @@ micButton.addEventListener("click", async () => {
 
         hasMic = false;
         micButton.textContent = "Mic: Off";
+        micButton.classList.remove("btn-active");
         statusText.textContent = "Microphone turned off";
         updateMuteIndicator(true);
     } else {
         // Turn ON mic
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+            const stream = await requestMediaAccess({ video: false, audio: true });
             localAudioTrack = stream.getAudioTracks()[0];
             localStream.addTrack(localAudioTrack);
 
@@ -515,6 +563,7 @@ micButton.addEventListener("click", async () => {
 
             hasMic = true;
             micButton.textContent = "Mic: On";
+            micButton.classList.add("btn-active");
             statusText.textContent = "Microphone is ready";
             updateMuteIndicator(false);
         } catch (err) {
@@ -547,7 +596,9 @@ connectButton.addEventListener("click", async () => {
     }
 
     isConnected = true;
+    connectButton.classList.add("hidden");
     connectButton.disabled = true;
+    closeCallButton.classList.remove("hidden");
     closeCallButton.disabled = false;
     statusText.textContent = "Looking for nearby host";
 });
@@ -568,7 +619,7 @@ if (openDeepLiveCamButton) {
     openDeepLiveCamButton.addEventListener("click", async () => {
         openDeepLiveCamButton.disabled = true;
         const originalText = openDeepLiveCamButton.textContent;
-        
+
         if (isDeepLiveCamActive) {
             openDeepLiveCamButton.textContent = "Stopping...";
             try {

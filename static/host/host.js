@@ -4,6 +4,28 @@ if (!displayName) {
     window.location.href = "./";
 }
 
+async function requestMediaAccess(constraints) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        prompt(
+            "Media devices are blocked in insecure HTTP LAN contexts.\n\n" +
+            "To allow access, copy the URL below, paste it in a new tab, add '" + window.location.origin + "' to the list, enable it, and relaunch Chrome:",
+            "chrome://flags/#unsafely-treat-insecure-origin-as-secure"
+        );
+        throw new Error("InsecureContextError");
+    }
+
+    try {
+        return await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (err) {
+        if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+            alert("Permission to access " + (constraints.video ? "camera" : "microphone") + " was denied.\n\nPlease click the lock icon (site settings) in your browser address bar to allow access and try again.");
+        } else {
+            alert("Error accessing " + (constraints.video ? "camera" : "microphone") + ": " + err.message);
+        }
+        throw err;
+    }
+}
+
 const dashboardScreen = document.querySelector("#dashboardScreen");
 const callScreen = document.querySelector("#callScreen");
 const userName = document.querySelector("#userName");
@@ -117,7 +139,8 @@ function startConnection() {
                 callStatus.textContent = "Frame received — no face detected";
             } else if (score !== null && score !== undefined) {
                 const pct = (score * 100).toFixed(1);
-                if (score > 0.7) {
+                const threshold = data.threshold !== undefined ? data.threshold : 0.7;
+                if (score >= threshold) {
                     callStatus.textContent = `Deepfake suspected! Score: ${pct}%`;
                     callStatus.style.color = "#ca3232";
                 } else {
@@ -225,7 +248,7 @@ function resetPeerConnection() {
         stream.onaddtrack = (e) => {
             handleVideoTrack(e.track);
         };
-        
+
         stream.onremovetrack = (e) => {
             if (e.track.kind === "video" && stream.getVideoTracks().length === 0) {
                 remoteVideo.classList.add("hidden");
@@ -260,7 +283,7 @@ contactCards.forEach((card) => {
         const contact = card.dataset.contact;
         const phoneEl = card.querySelector(".contact-phone");
         const formattedNumber = phoneEl ? phoneEl.textContent : number;
-        
+
         const chatContactName = document.querySelector("#chatContactName");
         const chatContactPhone = document.querySelector("#chatContactPhone");
         const chatContactAvatar = document.querySelector("#chatContactAvatar");
@@ -595,7 +618,7 @@ hostCameraButton.addEventListener("click", async () => {
         document.querySelector("#hostAvatarPlaceholder").classList.remove("hidden");
     } else {
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            const stream = await requestMediaAccess({ video: true, audio: false });
             localVideoTrack = stream.getVideoTracks()[0];
             previewStream.addTrack(localVideoTrack);
             localPreview.srcObject = previewStream;
@@ -622,7 +645,7 @@ hostMicButton.addEventListener("click", async () => {
         if (localMute) localMute.classList.add("muted");
     } else {
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+            const stream = await requestMediaAccess({ video: false, audio: true });
             localAudioTrack = stream.getAudioTracks()[0];
             previewStream.addTrack(localAudioTrack);
             hasMic = true;

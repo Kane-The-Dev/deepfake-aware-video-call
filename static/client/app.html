@@ -1,29 +1,44 @@
 <!doctype html>
 <html lang="en">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Client</title>
     <link rel="stylesheet" href="../style.css">
 </head>
+
 <body>
     <main>
-        <section class="app-screen">
+        <section id="clientScreen" class="app-screen">
             <header class="topbar">
-                <div>
-                    <h1>Client</h1>
-                    <p id="status">Disconnected</p>
-                </div>
+                <!--
+                    LOGO PLACEHOLDER (left circle)
+                    Swap the <div> for an <img src="your-logo.png" alt="Logo">
+                    when your asset is ready. Keep the .topbar-logo wrapper.
+                -->
+                <div class="topbar-logo" id="appLogo"></div>
+
+                <!-- status hook kept for JS — visually hidden on this screen -->
+                <p id="status" class="status-hidden">Disconnected</p>
+
                 <div class="user-container">
-                    <span id="userName" class="user-name"></span>
-                    <button id="logoutButton" class="secondary-button">Logout</button>
+                    <span class="welcome-label">Welcome,&nbsp;<span id="userName" class="user-name"></span></span>
+                    <!--
+                        ACTION ICON PLACEHOLDER (top-right square)
+                        Swap the inner <div class="topbar-action-icon"> for an
+                        <img src="your-icon.png" alt="Logout"> when ready.
+                    -->
+                    <button id="logoutButton" class="topbar-action-btn" title="Logout">
+                        <img src="../resources/Log out icon.png" alt="Logout">
+                    </button>
                 </div>
             </header>
 
             <div class="client-layout">
                 <div class="left-column">
-                    <div class="video-preview-card">
-                        <div class="video-container">
+                    <div class="video-card client-view">
+                        <div class="video-wrapper">
                             <video id="localVideo" class="hidden" autoplay playsinline muted></video>
                             <video id="loopVideo" class="hidden" loop muted playsinline></video>
                             <div id="clientAvatarPlaceholder" class="video-avatar-placeholder">
@@ -33,17 +48,20 @@
                             <div id="muteIndicator" class="mute-indicator muted"></div>
                         </div>
                     </div>
-                    <div class="left-button-row">
-                        <button id="cameraButton" class="control-action-btn">Camera: Off</button>
-                        <button id="micButton" class="control-action-btn">Mic: Off</button>
-                        <button id="connectButton" class="control-action-btn">Connect</button>
-                    </div>
-                    <div class="close-call-row">
-                        <button id="closeCallButton" class="control-action-btn danger-button" disabled>Close Call</button>
-                    </div>
                 </div>
 
                 <div class="right-column">
+                    <div class="client-controls-stack">
+                        <div class="client-controls-grid">
+                            <button id="cameraButton" class="control-action-btn">Camera: Off</button>
+                            <button id="micButton" class="control-action-btn">Mic: Off</button>
+                        </div>
+                        <button id="connectButton" class="control-action-btn">Connect</button>
+                        <button id="closeCallButton" class="control-action-btn danger-button hidden" disabled>Close Call</button>
+                    </div>
+
+                    <hr class="section-divider">
+
                     <div class="right-action-stack">
                         <button id="uploadVideoButton" class="secondary-button">Upload Video</button>
                         <span id="videoStatusText" class="video-status-text">No video uploaded</span>
@@ -51,6 +69,9 @@
                         <button id="openDeepLiveCamButton" class="secondary-button">Open Deep-Live-Cam</button>
                         <input type="file" id="videoUploadInput" accept="video/*" class="hidden">
                     </div>
+
+                    <hr class="section-divider">
+
                     <section class="metrics-panel">
                         <div class="metric-card">
                             <span class="metric-label">Round-trip avg</span>
@@ -72,4 +93,5 @@
 
     <script src="client.js"></script>
 </body>
+
 </html>

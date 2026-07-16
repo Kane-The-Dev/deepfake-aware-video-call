@@ -35,7 +35,7 @@ class RealtimeContractTests(unittest.TestCase):
 
         tensor = preprocessor._make_model_input()
 
-        self.assertEqual(list(tensor.shape), [1, 24, 3, 300, 300])
+        self.assertEqual(list(tensor.shape), [1, profile.seq_len, 3, 300, 300])
         self.assertTrue(np.isfinite(tensor.numpy()).all())
 
     @unittest.skipUnless(HAS_PREPROCESS_DEPS, f"preprocess deps unavailable: {PREPROCESS_IMPORT_ERROR}")
