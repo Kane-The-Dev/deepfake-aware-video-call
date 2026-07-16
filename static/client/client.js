@@ -85,6 +85,28 @@ const processingCtx = processingCanvas.getContext("2d");
 const processedCanvas = document.createElement("canvas");
 const processedCtx = processedCanvas.getContext("2d");
 
+// Web Worker used as a background-safe interval timer for the Deep-Live-Cam
+// processing loop. Unlike requestAnimationFrame or setTimeout on the main
+// thread, Worker timers are NOT throttled when the tab is hidden, so the
+// loop keeps running at ~30 fps even when the user switches to the host tab.
+const _dlcWorkerSrc = `
+let _iv = null;
+onmessage = function(e) {
+    if (e.data === 'start') {
+        if (!_iv) _iv = setInterval(function() { postMessage('tick'); }, 33);
+    } else if (e.data === 'stop') {
+        clearInterval(_iv);
+        _iv = null;
+    }
+};
+`;
+const dlcTimerWorker = new Worker(
+    URL.createObjectURL(new Blob([_dlcWorkerSrc], { type: 'application/javascript' }))
+);
+dlcTimerWorker.onmessage = function() {
+    if (isProcessingLoopRunning) processingLoop();
+};
+
 // Initialize avatar with client name
 if (clientAvatarChar) {
     clientAvatarChar.textContent = displayName ? displayName.charAt(0).toUpperCase() : "C";
@@ -241,13 +263,14 @@ function startProcessingLoop() {
     lastProcessedImg = null;
     inFlightFrame = false;
     isProcessingLoopRunning = true;
-    requestAnimationFrame(processingLoop);
+    dlcTimerWorker.postMessage('start');
 }
 
 function stopProcessingLoop() {
     isProcessingLoopRunning = false;
     inFlightFrame = false;
     lastProcessedImg = null;
+    dlcTimerWorker.postMessage('stop');
 }
 
 function processingLoop() {
@@ -307,8 +330,6 @@ function processingLoop() {
             }, "image/jpeg", 0.75);
         }
     }
-
-    requestAnimationFrame(processingLoop);
 }
 
 async function transitionCameraTrack() {

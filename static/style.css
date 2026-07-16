@@ -355,6 +355,10 @@ body.login-page main {
     gap: 12px;
 }
 
+.client-layout .right-action-stack {
+    gap: 16px;
+}
+
 /* ═══════════════════════════════════════════════════════════════════
    TOP BAR — CALL SCREEN (base, unchanged)
 ═══════════════════════════════════════════════════════════════════ */
@@ -1863,7 +1867,7 @@ body.login-page main {
 .section-divider {
     border: none;
     border-top: 3px solid var(--accent);
-    margin: 8px 0;
+    margin: 6px 0;
     width: 100%;
 }
 
