@@ -271,11 +271,19 @@
             <!-- Bottom Control Bar -->
             <div class="call-controls-wrapper">
                 <div class="call-controls-bar">
-                    <button id="hostMicButton" class="control-btn mic-btn"></button>
-                    <button id="hostCameraButton" class="control-btn cam-btn"></button>
-                    <button id="emojiButton" class="control-btn emoji-btn"></button>
+                    <button id="hostMicButton" class="control-btn mic-btn" aria-label="Turn on microphone">
+                        <img src="../resources/Mic off icon.png" alt="">
+                    </button>
+                    <button id="hostCameraButton" class="control-btn cam-btn" aria-label="Turn on camera">
+                        <img src="../resources/Cam off icon.png" alt="">
+                    </button>
+                    <button id="emojiButton" class="control-btn emoji-btn" aria-label="Open emoji picker">
+                        <img src="../resources/Emoji icon.png" alt="">
+                    </button>
                     <span class="control-divider"></span>
-                    <button id="backButton" class="control-btn exit-btn"></button>
+                    <button id="backButton" class="control-btn exit-btn" aria-label="Close call">
+                        <img src="../resources/Call icon.png" alt="">
+                    </button>
                 </div>
             </div>
         </section>
@@ -313,32 +321,6 @@
                 });
             }
 
-            // Toggle active state for mic/cam buttons based on text content
-            const camBtn = document.querySelector("#hostCameraButton");
-            const micBtn = document.querySelector("#hostMicButton");
-
-            const updateStates = () => {
-                if (camBtn) {
-                    if (camBtn.textContent.includes("Off")) {
-                        camBtn.classList.add("active");
-                    } else {
-                        camBtn.classList.remove("active");
-                    }
-                }
-                if (micBtn) {
-                    if (micBtn.textContent.includes("Off")) {
-                        micBtn.classList.add("active");
-                    } else {
-                        micBtn.classList.remove("active");
-                    }
-                }
-            };
-
-            const btnObserver = new MutationObserver(updateStates);
-            if (camBtn) btnObserver.observe(camBtn, { childList: true });
-            if (micBtn) btnObserver.observe(micBtn, { childList: true });
-
-            updateStates();
         });
     </script>
     <script src="host.js"></script>

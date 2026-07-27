@@ -64,10 +64,9 @@ const faceDetectionRate = document.querySelector("#faceDetectionRate");
 let currentCallingContact = null;
 let localVideoTrack = null;
 let localAudioTrack = null;
-let preprocessTotalMs = 0;
-let preprocessCount = 0;
-let faceDetectedCount = 0;
+const preprocessSamples = []; // Array of { timestamp: number, processingMs: number, faceDetected: boolean }
 const sampledFrameTimes = [];
+let metricsStartTime = null;
 let isClientCameraOn = false;
 
 let socket = null;
@@ -80,6 +79,18 @@ let hostFrameSequence = 0;
 let hostFrameSampleInFlight = false;
 const hostSamplingCanvas = document.createElement("canvas");
 const hostSamplingContext = hostSamplingCanvas.getContext("2d");
+
+function setMediaButtonIcon(button, isOn, type) {
+    const icon = button.querySelector("img");
+    const label = isOn ? `Turn off ${type}` : `Turn on ${type}`;
+    const iconName = type === "camera"
+        ? (isOn ? "Cam icon.png" : "Cam off icon.png")
+        : (isOn ? "Mic icon.png" : "Mic off icon.png");
+
+    button.classList.toggle("active", isOn);
+    button.setAttribute("aria-label", label);
+    icon.src = `../resources/${iconName}`;
+}
 
 userName.textContent = displayName;
 const hostAvatarChar = document.querySelector("#hostAvatarChar");
@@ -125,11 +136,11 @@ function startConnection() {
 
         if (data.type === "frame-result") {
             const processingMs = Number(data.processingMs || 0);
-            preprocessTotalMs += processingMs;
-            preprocessCount += 1;
-            if (data.faceDetected) {
-                faceDetectedCount += 1;
-            }
+            preprocessSamples.push({
+                timestamp: performance.now(),
+                processingMs: processingMs,
+                faceDetected: !!data.faceDetected
+            });
 
             refreshHostMetrics();
 
@@ -471,8 +482,8 @@ function stopHostMedia() {
     hasCamera = false;
     hasMic = false;
 
-    hostCameraButton.textContent = "Turn On Camera";
-    hostMicButton.textContent = "Turn On Mic";
+    setMediaButtonIcon(hostCameraButton, false, "camera");
+    setMediaButtonIcon(hostMicButton, false, "microphone");
 
     localPreview.classList.add("hidden");
     const placeholder = document.querySelector("#hostAvatarPlaceholder");
@@ -487,25 +498,40 @@ function stopHostMedia() {
 }
 
 function resetPreprocessMetrics() {
-    preprocessTotalMs = 0;
-    preprocessCount = 0;
-    faceDetectedCount = 0;
+    preprocessSamples.length = 0;
     sampledFrameTimes.length = 0;
+    metricsStartTime = null;
 
     refreshHostMetrics();
 }
 
 function refreshHostMetrics() {
     const now = performance.now();
-    const oneSecondAgo = now - 1000;
+    const thirtySecondsAgo = now - 30000;
 
-    while (sampledFrameTimes.length > 0 && sampledFrameTimes[0] < oneSecondAgo) {
+    while (sampledFrameTimes.length > 0 && sampledFrameTimes[0] < thirtySecondsAgo) {
         sampledFrameTimes.shift();
     }
 
-    const fps = sampledFrameTimes.length;
-    const avgProcess = preprocessCount > 0 ? preprocessTotalMs / preprocessCount : 0;
-    const faceRate = preprocessCount > 0 ? (faceDetectedCount / preprocessCount) * 100 : 0;
+    const elapsedSeconds = metricsStartTime ? Math.min(30, (now - metricsStartTime) / 1000) : 0;
+    const fps = elapsedSeconds > 0.1 ? sampledFrameTimes.length / elapsedSeconds : 0;
+
+    while (preprocessSamples.length > 0 && preprocessSamples[0].timestamp < thirtySecondsAgo) {
+        preprocessSamples.shift();
+    }
+
+    let totalProcessingMs = 0;
+    let faceDetectedInWindowCount = 0;
+    for (const sample of preprocessSamples) {
+        totalProcessingMs += sample.processingMs;
+        if (sample.faceDetected) {
+            faceDetectedInWindowCount += 1;
+        }
+    }
+
+    const count = preprocessSamples.length;
+    const avgProcess = count > 0 ? totalProcessingMs / count : 0;
+    const faceRate = count > 0 ? (faceDetectedInWindowCount / count) * 100 : 0;
 
     if (sampledFps) {
         sampledFps.textContent = `${fps.toFixed(1)} fps`;
@@ -588,6 +614,9 @@ function sampleRemoteFrame() {
 
         reader.onloadend = () => {
             if (socket && socket.readyState === WebSocket.OPEN) {
+                if (metricsStartTime === null) {
+                    metricsStartTime = performance.now();
+                }
                 sampledFrameTimes.push(capturedAt);
                 refreshHostMetrics();
                 socket.send(JSON.stringify({
@@ -613,7 +642,7 @@ hostCameraButton.addEventListener("click", async () => {
             localVideoTrack = null;
         }
         hasCamera = false;
-        hostCameraButton.textContent = "Turn On Camera";
+        setMediaButtonIcon(hostCameraButton, false, "camera");
         localPreview.classList.add("hidden");
         document.querySelector("#hostAvatarPlaceholder").classList.remove("hidden");
     } else {
@@ -623,7 +652,7 @@ hostCameraButton.addEventListener("click", async () => {
             previewStream.addTrack(localVideoTrack);
             localPreview.srcObject = previewStream;
             hasCamera = true;
-            hostCameraButton.textContent = "Turn Off Camera";
+            setMediaButtonIcon(hostCameraButton, true, "camera");
             document.querySelector("#hostAvatarPlaceholder").classList.add("hidden");
             localPreview.classList.remove("hidden");
         } catch (err) {
@@ -641,7 +670,7 @@ hostMicButton.addEventListener("click", async () => {
             localAudioTrack = null;
         }
         hasMic = false;
-        hostMicButton.textContent = "Turn On Mic";
+        setMediaButtonIcon(hostMicButton, false, "microphone");
         if (localMute) localMute.classList.add("muted");
     } else {
         try {
@@ -649,7 +678,7 @@ hostMicButton.addEventListener("click", async () => {
             localAudioTrack = stream.getAudioTracks()[0];
             previewStream.addTrack(localAudioTrack);
             hasMic = true;
-            hostMicButton.textContent = "Turn Off Mic";
+            setMediaButtonIcon(hostMicButton, true, "microphone");
             if (localMute) localMute.classList.remove("muted");
         } catch (err) {
             console.error("Error starting host mic:", err);
