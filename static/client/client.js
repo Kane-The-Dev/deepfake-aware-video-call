@@ -56,6 +56,9 @@ let hasCamera = false;
 let hasMic = false;
 let isConnected = false;
 
+let clientSamplesSent = 0;
+const rttSamples = []; // Array to store { timestamp: number, rtt: number }
+
 // Streaming mode state
 let currentMode = "camera"; // "camera" or "video"
 let cachedVideoUrl = null;
@@ -166,6 +169,29 @@ function startConnection() {
         }
 
         if (data.type === "processed-frame") {
+            const now = Date.now();
+            if (data.frameId) {
+                const rtt = now - Number(data.frameId);
+                rttSamples.push({ timestamp: now, rtt });
+                
+                // Keep only samples from the last 30 seconds
+                const limit = now - 30000;
+                while (rttSamples.length > 0 && rttSamples[0].timestamp < limit) {
+                    rttSamples.shift();
+                }
+                
+                // Calculate average RTT in the last 30 seconds
+                const sum = rttSamples.reduce((acc, s) => acc + s.rtt, 0);
+                const avg = rttSamples.length > 0 ? sum / rttSamples.length : 0;
+                
+                if (lastRoundTripMs) {
+                    lastRoundTripMs.textContent = `${rtt.toFixed(2)} ms`;
+                }
+                if (roundTripAverage) {
+                    roundTripAverage.textContent = `${avg.toFixed(2)} ms`;
+                }
+            }
+
             if (isDeepLiveCamActive && isProcessingLoopRunning) {
                 const img = new Image();
                 img.onload = () => {
@@ -212,6 +238,8 @@ function hideAvatar() {
 }
 
 function resetFrameMetrics() {
+    clientSamplesSent = 0;
+    rttSamples.length = 0;
     if (roundTripAverage) {
         roundTripAverage.textContent = "0.00 ms";
     }
@@ -319,6 +347,10 @@ function processingLoop() {
                     if (socket && socket.readyState === WebSocket.OPEN && isDeepLiveCamActive && isProcessingLoopRunning && !inFlightFrame) {
                         inFlightFrame = true;
                         lastFrameSentTime = Date.now();
+                        clientSamplesSent += 1;
+                        if (samplesSent) {
+                            samplesSent.textContent = clientSamplesSent;
+                        }
                         socket.send(JSON.stringify({
                             type: "process-frame",
                             frameId: Date.now().toString(),
