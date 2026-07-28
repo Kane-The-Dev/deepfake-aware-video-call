@@ -1831,6 +1831,27 @@ body.login-page main {
     font-weight: 600;
 }
 
+.deeplivecam-status-text {
+    min-height: 18px;
+    font-size: 14px;
+    color: var(--accent);
+    font-style: italic;
+    font-weight: 700;
+    text-align: center;
+}
+
+.deeplivecam-status-text.connected {
+    color: #15803d;
+}
+
+.deeplivecam-status-text.error {
+    color: #dc2626;
+}
+
+.deeplivecam-status-text.connecting {
+    color: var(--header-bg);
+}
+
 #openDeepLiveCamButton {
     min-width: 200px;
 }

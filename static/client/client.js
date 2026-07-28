@@ -48,6 +48,7 @@ const openDeepLiveCamButton = document.querySelector("#openDeepLiveCamButton");
 const videoUploadInput = document.querySelector("#videoUploadInput");
 const modeToggleButton = document.querySelector("#modeToggleButton");
 const videoStatusText = document.querySelector("#videoStatusText");
+const deepLiveCamStatusText = document.querySelector("#deepLiveCamStatusText");
 
 let socket = null;
 let pc = null;
@@ -74,6 +75,15 @@ let isProcessingLoopRunning = false;
 let inFlightFrame = false;
 let lastFrameSentTime = 0;
 let lastProcessedImg = null;
+let dlcStatusResetTimer = null;
+
+// Dedicated WebSocket used exclusively for talking to the DeepLiveCam wrapper
+// process running on the Client PC. This traffic never goes through FastAPI.
+let dlcSocket = null;
+const DLC_WS_PORT = 9000;
+const DLC_WS_URL = `ws://127.0.0.1:${DLC_WS_PORT}`;
+const DLC_CONNECT_TIMEOUT_MS = 30000;
+const DEFAULT_DLC_BUTTON_TEXT = "Connect to DeepLiveCam";
 
 const rawVideoElement = document.createElement("video");
 rawVideoElement.muted = true;
@@ -150,57 +160,6 @@ function startConnection() {
         if (data.type === "hangup") {
             closeCall();
         }
-
-        if (data.type === "deeplivecam-status") {
-            isDeepLiveCamActive = data.active;
-            console.log("Deep-Live-Cam active status:", isDeepLiveCamActive);
-            if (openDeepLiveCamButton) {
-                if (isDeepLiveCamActive) {
-                    openDeepLiveCamButton.textContent = "Close Deep-Live-Cam";
-                    openDeepLiveCamButton.classList.add("dlc-active");
-                } else {
-                    openDeepLiveCamButton.textContent = "Open Deep-Live-Cam";
-                    openDeepLiveCamButton.classList.remove("dlc-active");
-                }
-            }
-            if (hasCamera) {
-                await transitionCameraTrack();
-            }
-        }
-
-        if (data.type === "processed-frame") {
-            const now = Date.now();
-            if (data.frameId) {
-                const rtt = now - Number(data.frameId);
-                rttSamples.push({ timestamp: now, rtt });
-                
-                // Keep only samples from the last 30 seconds
-                const limit = now - 30000;
-                while (rttSamples.length > 0 && rttSamples[0].timestamp < limit) {
-                    rttSamples.shift();
-                }
-                
-                // Calculate average RTT in the last 30 seconds
-                const sum = rttSamples.reduce((acc, s) => acc + s.rtt, 0);
-                const avg = rttSamples.length > 0 ? sum / rttSamples.length : 0;
-                
-                if (lastRoundTripMs) {
-                    lastRoundTripMs.textContent = `${rtt.toFixed(2)} ms`;
-                }
-                if (roundTripAverage) {
-                    roundTripAverage.textContent = `${avg.toFixed(2)} ms`;
-                }
-            }
-
-            if (isDeepLiveCamActive && isProcessingLoopRunning) {
-                const img = new Image();
-                img.onload = () => {
-                    lastProcessedImg = img;
-                    inFlightFrame = false;
-                };
-                img.src = data.image;
-            }
-        }
     };
 
     pc.onicecandidate = (event) => {
@@ -222,6 +181,198 @@ async function sendOffer() {
         socket.send(JSON.stringify({ type: "offer", offer }));
     } catch (err) {
         console.error("Error creating/sending offer:", err);
+    }
+}
+
+function setDeepLiveCamIndicator(text, state = "idle") {
+    if (dlcStatusResetTimer) {
+        clearTimeout(dlcStatusResetTimer);
+        dlcStatusResetTimer = null;
+    }
+
+    if (!deepLiveCamStatusText) return;
+
+    deepLiveCamStatusText.textContent = text;
+    deepLiveCamStatusText.classList.remove("connected", "error", "connecting");
+    if (state !== "idle") {
+        deepLiveCamStatusText.classList.add(state);
+    }
+}
+
+function resetDeepLiveCamIndicatorSoon() {
+    if (dlcStatusResetTimer) {
+        clearTimeout(dlcStatusResetTimer);
+    }
+
+    dlcStatusResetTimer = setTimeout(() => {
+        if (!isDeepLiveCamActive) {
+            if (openDeepLiveCamButton) {
+                openDeepLiveCamButton.textContent = DEFAULT_DLC_BUTTON_TEXT;
+            }
+            setDeepLiveCamIndicator("Not connected");
+        }
+    }, 5000);
+}
+
+// --- DeepLiveCam WebSocket connection ---
+// run_deeplivecam_wrapper.py must already be running on the Client PC. Once
+// connected, frames go browser -> wrapper websocket -> browser.
+
+function connectDlcSocket() {
+    return new Promise((resolve, reject) => {
+        if (dlcSocket && (dlcSocket.readyState === WebSocket.OPEN || dlcSocket.readyState === WebSocket.CONNECTING)) {
+            resolve();
+            return;
+        }
+
+        dlcSocket = new WebSocket(DLC_WS_URL);
+        let settled = false;
+
+        const settleResolve = () => {
+            if (!settled) {
+                settled = true;
+                resolve();
+            }
+        };
+
+        const settleReject = (err) => {
+            if (!settled) {
+                settled = true;
+                reject(err);
+            }
+        };
+
+        dlcSocket.onopen = async () => {
+            isDeepLiveCamActive = true;
+            console.log("Deep-Live-Cam wrapper connected");
+            if (openDeepLiveCamButton) {
+                openDeepLiveCamButton.disabled = false;
+                openDeepLiveCamButton.textContent = "Disconnect DeepLiveCam";
+                openDeepLiveCamButton.classList.add("dlc-active");
+            }
+            setDeepLiveCamIndicator("Connected to DeepLiveCam", "connected");
+            statusText.textContent = "DeepLiveCam connected";
+            if (hasCamera) {
+                await transitionCameraTrack();
+            }
+            settleResolve();
+        };
+
+        dlcSocket.onmessage = (msg) => {
+            let data;
+            try {
+                data = JSON.parse(msg.data);
+            } catch (err) {
+                return;
+            }
+
+            if (data.type === "processed-frame") {
+                const now = Date.now();
+                if (data.frameId) {
+                    const rtt = now - Number(data.frameId);
+                    rttSamples.push({ timestamp: now, rtt });
+
+                    // Keep only samples from the last 30 seconds
+                    const limit = now - 30000;
+                    while (rttSamples.length > 0 && rttSamples[0].timestamp < limit) {
+                        rttSamples.shift();
+                    }
+
+                    // Calculate average RTT in the last 30 seconds
+                    const sum = rttSamples.reduce((acc, s) => acc + s.rtt, 0);
+                    const avg = rttSamples.length > 0 ? sum / rttSamples.length : 0;
+
+                    if (lastRoundTripMs) {
+                        lastRoundTripMs.textContent = `${rtt.toFixed(2)} ms`;
+                    }
+                    if (roundTripAverage) {
+                        roundTripAverage.textContent = `${avg.toFixed(2)} ms`;
+                    }
+                }
+
+                if (isDeepLiveCamActive && isProcessingLoopRunning) {
+                    const img = new Image();
+                    img.onload = () => {
+                        lastProcessedImg = img;
+                        inFlightFrame = false;
+                    };
+                    img.src = data.image;
+                }
+            }
+        };
+
+        dlcSocket.onerror = (err) => {
+            console.error("Deep-Live-Cam wrapper connection error:", err);
+            settleReject(err);
+        };
+
+        dlcSocket.onclose = async () => {
+            const wasActive = isDeepLiveCamActive;
+            isDeepLiveCamActive = false;
+            dlcSocket = null;
+            if (openDeepLiveCamButton) {
+                openDeepLiveCamButton.disabled = false;
+                openDeepLiveCamButton.textContent = DEFAULT_DLC_BUTTON_TEXT;
+                openDeepLiveCamButton.classList.remove("dlc-active");
+            }
+            setDeepLiveCamIndicator("Not connected");
+            statusText.textContent = "DeepLiveCam disconnected";
+            if (wasActive && hasCamera) {
+                await transitionCameraTrack();
+            }
+            if (!settled) {
+                settleReject(new Error("Deep-Live-Cam websocket closed before connecting"));
+            }
+        };
+    });
+}
+
+function delay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function connectDlcSocketWithRetry(timeoutMs = DLC_CONNECT_TIMEOUT_MS) {
+    const startedAt = Date.now();
+    let lastError = null;
+
+    while (Date.now() - startedAt < timeoutMs) {
+        try {
+            await connectDlcSocket();
+            return;
+        } catch (err) {
+            lastError = err;
+            if (dlcSocket) {
+                dlcSocket.onclose = null;
+                dlcSocket.onerror = null;
+                try { dlcSocket.close(); } catch (closeErr) { /* ignore */ }
+                dlcSocket = null;
+            }
+            await delay(1000);
+        }
+    }
+
+    throw lastError || new Error("Timed out connecting to Deep-Live-Cam");
+}
+
+async function connectDeepLiveCam() {
+    if (!openDeepLiveCamButton) return;
+
+    openDeepLiveCamButton.disabled = true;
+    openDeepLiveCamButton.textContent = "Connecting...";
+    setDeepLiveCamIndicator("Connecting...", "connecting");
+    statusText.textContent = "Connecting to local Deep-Live-Cam...";
+
+    try {
+        await connectDlcSocketWithRetry();
+    } catch (err) {
+        console.error("Error connecting to Deep-Live-Cam:", err);
+        isDeepLiveCamActive = false;
+        openDeepLiveCamButton.disabled = false;
+        openDeepLiveCamButton.textContent = "Unable to connect";
+        openDeepLiveCamButton.classList.remove("dlc-active");
+        setDeepLiveCamIndicator("Unable to connect", "error");
+        resetDeepLiveCamIndicatorSoon();
+        statusText.textContent = "Start run_deeplivecam_wrapper.py on this PC, then try again";
     }
 }
 
@@ -344,14 +495,14 @@ function processingLoop() {
 
                 const reader = new FileReader();
                 reader.onloadend = () => {
-                    if (socket && socket.readyState === WebSocket.OPEN && isDeepLiveCamActive && isProcessingLoopRunning && !inFlightFrame) {
+                    if (dlcSocket && dlcSocket.readyState === WebSocket.OPEN && isDeepLiveCamActive && isProcessingLoopRunning && !inFlightFrame) {
                         inFlightFrame = true;
                         lastFrameSentTime = Date.now();
                         clientSamplesSent += 1;
                         if (samplesSent) {
                             samplesSent.textContent = clientSamplesSent;
                         }
-                        socket.send(JSON.stringify({
+                        dlcSocket.send(JSON.stringify({
                             type: "process-frame",
                             frameId: Date.now().toString(),
                             image: reader.result
@@ -650,56 +801,14 @@ logoutButton.addEventListener("click", () => {
 if (openDeepLiveCamButton) {
     openDeepLiveCamButton.addEventListener("click", async () => {
         openDeepLiveCamButton.disabled = true;
-        const originalText = openDeepLiveCamButton.textContent;
 
         if (isDeepLiveCamActive) {
             openDeepLiveCamButton.textContent = "Stopping...";
-            try {
-                const response = await fetch("/api/stop-deeplivecam", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    }
-                });
-                const data = await response.json();
-                if (data.status === "success") {
-                    statusText.textContent = "Deep-Live-Cam stopped successfully";
-                } else {
-                    console.error("Failed to stop Deep-Live-Cam:", data.message);
-                    statusText.textContent = "Error: " + data.message;
-                    openDeepLiveCamButton.disabled = false;
-                    openDeepLiveCamButton.textContent = originalText;
-                }
-            } catch (err) {
-                console.error("Network error stopping Deep-Live-Cam:", err);
-                statusText.textContent = "Error: Network issue stopping Deep-Live-Cam";
-                openDeepLiveCamButton.disabled = false;
-                openDeepLiveCamButton.textContent = originalText;
+            if (dlcSocket) {
+                dlcSocket.close();
             }
         } else {
-            openDeepLiveCamButton.textContent = "Launching...";
-            try {
-                const response = await fetch("/api/run-deeplivecam", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    }
-                });
-                const data = await response.json();
-                if (data.status === "success") {
-                    statusText.textContent = "Deep-Live-Cam started successfully";
-                } else {
-                    console.error("Failed to start Deep-Live-Cam:", data.message);
-                    statusText.textContent = "Error: " + data.message;
-                    openDeepLiveCamButton.disabled = false;
-                    openDeepLiveCamButton.textContent = originalText;
-                }
-            } catch (err) {
-                console.error("Network error starting Deep-Live-Cam:", err);
-                statusText.textContent = "Error: Network issue starting Deep-Live-Cam";
-                openDeepLiveCamButton.disabled = false;
-                openDeepLiveCamButton.textContent = originalText;
-            }
+            await connectDeepLiveCam();
         }
     });
 }

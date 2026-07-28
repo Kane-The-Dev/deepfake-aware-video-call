@@ -143,68 +143,78 @@ def process_single_frame(temp_frame: np.ndarray) -> np.ndarray:
             
     return temp_frame
 
-# --- WebSocket client logic ---
-async def websocket_loop():
-    uri = "ws://localhost:8000/ws"
-    print("[DLC.WEBSOCKET] Starting wrapper websocket client thread...")
-    while True:
-        try:
-            async with websockets.connect(uri) as websocket:
-                await websocket.send("deeplivecam")
-                print("[DLC.WEBSOCKET] Connected to server as 'deeplivecam'")
-                
-                async for message in websocket:
-                    try:
-                        payload = json.loads(message)
-                    except Exception:
-                        continue
-                    
-                    if payload.get("type") == "process-frame":
-                        image_data = payload.get("image", "")
-                        frame_id = payload.get("frameId")
-                        if "," in image_data:
-                            header, base64_data = image_data.split(",", 1)
-                        else:
-                            header = "data:image/jpeg;base64"
-                            base64_data = image_data
-                        
-                        try:
-                            frame_bytes = base64.b64decode(base64_data)
-                            frame_array = np.frombuffer(frame_bytes, dtype=np.uint8)
-                            frame = cv2.imdecode(frame_array, cv2.IMREAD_COLOR)
-                        except Exception as e:
-                            print(f"[DLC.WEBSOCKET] Error decoding frame: {e}")
-                            continue
-                        
-                        if frame is not None:
-                            try:
-                                processed_frame = process_single_frame(frame)
-                            except Exception as e:
-                                print(f"[DLC.WEBSOCKET] Error processing frame: {e}")
-                                processed_frame = frame
-                            
-                            _, buffer = cv2.imencode('.jpg', processed_frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
-                            processed_base64 = base64.b64encode(buffer).decode('utf-8')
-                            
-                            response = {
-                                "type": "processed-frame",
-                                "frameId": frame_id,
-                                "image": f"{header},{processed_base64}"
-                            }
-                            await websocket.send(json.dumps(response))
-        except Exception as e:
-            # Wait 2 seconds before attempting reconnection
-            await asyncio.sleep(2)
+# --- WebSocket server logic ---
+# The wrapper now listens locally instead of dialing out to the FastAPI
+# server. The browser (client.js) connects directly to this port and
+# exchanges the same "process-frame" / "processed-frame" message shapes
+# that were previously relayed through server.py.
+DLC_WS_HOST = os.environ.get("DLC_WS_HOST", "127.0.0.1")
+DLC_WS_PORT = int(os.environ.get("DLC_WS_PORT", "9000"))
 
-def start_websocket_client():
-    thread = threading.Thread(target=run_websocket_client, daemon=True)
+
+async def handle_connection(websocket):
+    print(f"[DLC.WEBSOCKET] Browser connected from {websocket.remote_address}")
+    try:
+        async for message in websocket:
+            try:
+                payload = json.loads(message)
+            except Exception:
+                continue
+
+            if payload.get("type") == "process-frame":
+                image_data = payload.get("image", "")
+                frame_id = payload.get("frameId")
+                if "," in image_data:
+                    header, base64_data = image_data.split(",", 1)
+                else:
+                    header = "data:image/jpeg;base64"
+                    base64_data = image_data
+
+                try:
+                    frame_bytes = base64.b64decode(base64_data)
+                    frame_array = np.frombuffer(frame_bytes, dtype=np.uint8)
+                    frame = cv2.imdecode(frame_array, cv2.IMREAD_COLOR)
+                except Exception as e:
+                    print(f"[DLC.WEBSOCKET] Error decoding frame: {e}")
+                    continue
+
+                if frame is not None:
+                    try:
+                        processed_frame = process_single_frame(frame)
+                    except Exception as e:
+                        print(f"[DLC.WEBSOCKET] Error processing frame: {e}")
+                        processed_frame = frame
+
+                    _, buffer = cv2.imencode('.jpg', processed_frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
+                    processed_base64 = base64.b64encode(buffer).decode('utf-8')
+
+                    response = {
+                        "type": "processed-frame",
+                        "frameId": frame_id,
+                        "image": f"{header},{processed_base64}"
+                    }
+                    await websocket.send(json.dumps(response))
+    except websockets.exceptions.ConnectionClosed:
+        pass
+    finally:
+        print("[DLC.WEBSOCKET] Browser disconnected")
+
+
+async def websocket_loop():
+    print(f"[DLC.WEBSOCKET] Starting local wrapper websocket server on ws://{DLC_WS_HOST}:{DLC_WS_PORT} ...")
+    async with websockets.serve(handle_connection, DLC_WS_HOST, DLC_WS_PORT):
+        await asyncio.Future()  # run forever
+
+
+def start_websocket_server():
+    thread = threading.Thread(target=run_websocket_server, daemon=True)
     thread.start()
 
-def run_websocket_client():
+def run_websocket_server():
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
     loop.run_until_complete(websocket_loop())
 
 if __name__ == '__main__':
-    start_websocket_client()
+    start_websocket_server()
     core.run()
