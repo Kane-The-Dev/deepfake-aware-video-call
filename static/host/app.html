@@ -173,9 +173,11 @@
                         <div class="chat-header-actions">
                             <button class="chat-header-action-btn call-action-btn" id="chatCallBtn"
                                 title="Call Tuan Khang">
-                                <img src="../resources/Call icon.png" alt="Call">
+                                <img src="../resources/Call icon.png" style="transform: rotate(-135deg);" alt="Call">
                             </button>
-                            <button class="chat-header-action-btn" id="chatActionBtn"></button>
+                            <button class="chat-header-action-btn" id="chatActionBtn">
+                                <img src="../resources/Options icon.png" alt="Options">
+                            </button>
                         </div>
                     </div>
                     <hr class="contacts-divider">
@@ -190,7 +192,7 @@
                     <!-- Chat input row -->
                     <div class="chat-input-row">
                         <input type="text" class="chat-input" id="chatInput" placeholder="">
-                        <button class="chat-send-btn" id="chatSendBtn"></button>
+                        <button class="chat-header-action-btn" id="chatSendBtn"></button>
                     </div>
 
                 </section>
@@ -245,22 +247,26 @@
 
                     <!-- Log Panel -->
                     <div class="log-card">
-                        <div class="log-header">Log</div>
+                        <div class="log-header">Stats</div>
                         <div class="log-content">
                             <div class="log-item">
                                 <span class="log-label">Sampled FPS</span>
                                 <strong id="sampledFps">30.00 fps</strong>
                             </div>
                             <div class="log-item">
-                                <span class="log-label">Avg processing time</span>
+                                <span class="log-label">AVG processing time</span>
                                 <strong id="averageProcessMs">3.00 ms</strong>
                             </div>
                             <div class="log-item">
-                                <span class="log-label">Face detected</span>
-                                <strong id="faceDetectionRate">0%</strong>
+                                <span class="log-label">Face detection</span>
+                                <strong id="faceDetectionRate">No face detected</strong>
                             </div>
                             <div class="log-item">
                                 <span class="log-label">Deepfake score</span>
+                                <strong id="averageDeepfakeScore">0.0%</strong>
+                            </div>
+                            <div class="log-item">
+                                <span class="log-label">Call status</span>
                                 <strong id="callStatus">Waiting for client stream</strong>
                             </div>
                         </div>

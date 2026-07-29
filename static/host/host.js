@@ -60,13 +60,19 @@ const remoteAvatarName = document.querySelector("#remoteAvatarName");
 const sampledFps = document.querySelector("#sampledFps");
 const averageProcessMs = document.querySelector("#averageProcessMs");
 const faceDetectionRate = document.querySelector("#faceDetectionRate");
+const averageDeepfakeScore = document.querySelector("#averageDeepfakeScore");
 
 let currentCallingContact = null;
 let localVideoTrack = null;
 let localAudioTrack = null;
-const preprocessSamples = []; // Array of { timestamp: number, processingMs: number, faceDetected: boolean }
+const preprocessSamples = []; // Array of { timestamp: number, processingMs: number, faceDetected: boolean, deepfakeScore: number }
 const sampledFrameTimes = [];
-let metricsStartTime = null;
+let latestFaceConfidence = 0;
+let latestFaceDetected = null;
+let displayedFaceDetected = false; // debounced value actually shown in the UI
+let noFaceSince = null; // timestamp when latestFaceDetected first became false
+const NO_FACE_DEBOUNCE_MS = 250;
+let deepfakeThreshold = 0.6;
 let isClientCameraOn = false;
 
 let socket = null;
@@ -136,32 +142,32 @@ function startConnection() {
 
         if (data.type === "frame-result") {
             const processingMs = Number(data.processingMs || 0);
+            const faceDetected = !!data.faceDetected;
+            // A frame with no face has no valid deepfake score, so it counts as 0
+            // toward the rolling average rather than being excluded from it.
+            const deepfakeScore = faceDetected ? Number(data.deepfakeScore || 0) : 0;
+
+            if (faceDetected) {
+                noFaceSince = null;
+            } else if (noFaceSince === null) {
+                // Face just went from detected/unknown to not-detected; start the debounce timer.
+                noFaceSince = performance.now();
+            }
+
+            latestFaceDetected = faceDetected;
+            latestFaceConfidence = faceDetected ? Number(data.faceDetected || 0) : 0;
+            if (data.threshold !== undefined && data.threshold !== null) {
+                deepfakeThreshold = Number(data.threshold);
+            }
+
             preprocessSamples.push({
                 timestamp: performance.now(),
                 processingMs: processingMs,
-                faceDetected: !!data.faceDetected
+                faceDetected: faceDetected,
+                deepfakeScore: deepfakeScore
             });
 
             refreshHostMetrics();
-
-            // Update call status with deepfake score if available
-            const score = data.deepfakeScore;
-            if (!data.faceDetected) {
-                callStatus.textContent = "Frame received — no face detected";
-            } else if (score !== null && score !== undefined) {
-                const pct = (score * 100).toFixed(1);
-                const threshold = data.threshold !== undefined ? data.threshold : 0.7;
-                if (score >= threshold) {
-                    callStatus.textContent = `Deepfake suspected! Score: ${pct}%`;
-                    callStatus.style.color = "#ca3232";
-                } else {
-                    callStatus.textContent = `Face verified (Score: ${pct}%)`;
-                    callStatus.style.color = "#2ab85e";
-                }
-            } else {
-                callStatus.textContent = "Preprocessed a client frame";
-                callStatus.style.color = "";
-            }
 
             hostFrameSampleInFlight = false;
             scheduleHostFrameSample(0);
@@ -500,7 +506,9 @@ function stopHostMedia() {
 function resetPreprocessMetrics() {
     preprocessSamples.length = 0;
     sampledFrameTimes.length = 0;
-    metricsStartTime = null;
+    latestFaceDetected = null;
+    displayedFaceDetected = false;
+    noFaceSince = null;
 
     refreshHostMetrics();
 }
@@ -509,29 +517,34 @@ function refreshHostMetrics() {
     const now = performance.now();
     const thirtySecondsAgo = now - 30000;
 
-    while (sampledFrameTimes.length > 0 && sampledFrameTimes[0] < thirtySecondsAgo) {
-        sampledFrameTimes.shift();
+    // Sampled FPS is instantaneous — the interval between the two most recent
+    // sampled frames — not averaged over any window.
+    let fps = 0;
+    if (sampledFrameTimes.length >= 2) {
+        const delta = sampledFrameTimes[sampledFrameTimes.length - 1] - sampledFrameTimes[sampledFrameTimes.length - 2];
+        fps = delta > 0 ? 1000 / delta : 0;
     }
-
-    const elapsedSeconds = metricsStartTime ? Math.min(30, (now - metricsStartTime) / 1000) : 0;
-    const fps = elapsedSeconds > 0.1 ? sampledFrameTimes.length / elapsedSeconds : 0;
+    // Keep the array from growing unbounded without turning fps into a windowed average.
+    if (sampledFrameTimes.length > 2) {
+        sampledFrameTimes.splice(0, sampledFrameTimes.length - 2);
+    }
 
     while (preprocessSamples.length > 0 && preprocessSamples[0].timestamp < thirtySecondsAgo) {
         preprocessSamples.shift();
     }
 
     let totalProcessingMs = 0;
-    let faceDetectedInWindowCount = 0;
+    let totalDeepfakeScore = 0;
     for (const sample of preprocessSamples) {
         totalProcessingMs += sample.processingMs;
-        if (sample.faceDetected) {
-            faceDetectedInWindowCount += 1;
-        }
+        // Frames with no detected face contribute a score of 0, pulling the
+        // rolling average down rather than being skipped.
+        totalDeepfakeScore += sample.deepfakeScore || 0;
     }
 
     const count = preprocessSamples.length;
     const avgProcess = count > 0 ? totalProcessingMs / count : 0;
-    const faceRate = count > 0 ? (faceDetectedInWindowCount / count) * 100 : 0;
+    const avgDeepfakeScore = count > 0 ? totalDeepfakeScore / count : 0;
 
     if (sampledFps) {
         sampledFps.textContent = `${fps.toFixed(1)} fps`;
@@ -540,7 +553,42 @@ function refreshHostMetrics() {
         averageProcessMs.textContent = `${avgProcess.toFixed(2)} ms`;
     }
     if (faceDetectionRate) {
-        faceDetectionRate.textContent = `${faceRate.toFixed(0)}%`;
+        // Debounced status: a face is reported as "lost" only after it has been
+        // continuously undetected for NO_FACE_DEBOUNCE_MS, to avoid rapid flicker
+        // between "Face detected" / "No face detected" on noisy frame results.
+        if (latestFaceDetected) {
+            displayedFaceDetected = true;
+        } else if (noFaceSince !== null && performance.now() - noFaceSince >= NO_FACE_DEBOUNCE_MS) {
+            displayedFaceDetected = false;
+        }
+        // else: still within the debounce window — keep showing the previous value.
+
+        faceDetectionRate.textContent = displayedFaceDetected === false
+            ? "No face detected"
+            : "Face detected";
+    }
+    if (averageDeepfakeScore) {
+        averageDeepfakeScore.textContent = `${(avgDeepfakeScore * 100).toFixed(1)}%`;
+
+        if (count === 0) {
+            averageDeepfakeScore.style.color = "";
+        } else if (avgDeepfakeScore >= deepfakeThreshold) {
+            averageDeepfakeScore.style.color = "#d83d3d"; // Red
+        } else if (avgDeepfakeScore >= deepfakeThreshold - 0.2) {
+            // Blend from green -> red over the last 0.2 before threshold
+            const t = (avgDeepfakeScore - (deepfakeThreshold - 0.2)) / 0.2;
+
+            const green = { r: 0x35, g: 0xc6, b: 0x6a };
+            const red   = { r: 0xd8, g: 0x3d, b: 0x3d };
+
+            const r = Math.round(green.r + (red.r - green.r) * t);
+            const g = Math.round(green.g + (red.g - green.g) * t);
+            const b = Math.round(green.b + (red.b - green.b) * t);
+
+            averageDeepfakeScore.style.color = `rgb(${r}, ${g}, ${b})`;
+        } else {
+            averageDeepfakeScore.style.color = "#35c66a"; // Green
+        }
     }
 }
 
@@ -614,9 +662,6 @@ function sampleRemoteFrame() {
 
         reader.onloadend = () => {
             if (socket && socket.readyState === WebSocket.OPEN) {
-                if (metricsStartTime === null) {
-                    metricsStartTime = performance.now();
-                }
                 sampledFrameTimes.push(capturedAt);
                 refreshHostMetrics();
                 socket.send(JSON.stringify({
