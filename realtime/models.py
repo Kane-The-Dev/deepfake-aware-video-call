@@ -94,19 +94,73 @@ class EfficientNetB0BiLSTM:
         return _EfficientNetB0BiLSTM(*args, **kwargs)
 
 
+class MobileNetV3SmallGRU:
+    """MobileNetV3-Small backbone + single-layer GRU temporal head."""
+
+    def __new__(cls, *args, **kwargs):
+        import torch.nn as nn
+        from torchvision.models import mobilenet_v3_small
+
+        class _MobileNetV3SmallGRU(nn.Module):
+            def __init__(self, hidden_size=256, num_layers=1, dropout=0.5):
+                super().__init__()
+                backbone = mobilenet_v3_small(weights=None)
+                # MobileNetV3-Small classifier[0] is a Linear; its in_features is the feature dim
+                feature_dim = backbone.classifier[0].in_features
+                backbone.classifier = nn.Identity()
+                self.backbone = backbone
+                self.feature_dim = feature_dim
+                # Ten thuoc tinh phai la "rnn" (khong phai "gru") de khop dung
+                # key trong checkpoint da train (notebook dinh nghia self.rnn),
+                # neu khong load_state_dict() se bao Missing/Unexpected key.
+                self.rnn = nn.GRU(
+                    input_size=feature_dim,
+                    hidden_size=hidden_size,
+                    num_layers=num_layers,
+                    batch_first=True,
+                    dropout=0.0 if num_layers == 1 else dropout,
+                )
+                self.classifier = nn.Sequential(
+                    nn.Dropout(dropout),
+                    nn.Linear(hidden_size, 1),
+                )
+
+            def forward(self, x):
+                import torch
+
+                batch, steps, channels, height, width = x.shape
+                x = x.reshape(batch * steps, channels, height, width)
+                features = self.backbone(x)
+                features = torch.nan_to_num(features, nan=0.0, posinf=1e4, neginf=-1e4)
+                features = features.reshape(batch, steps, self.feature_dim)
+                rnn_out, _ = self.rnn(features)          # (batch, steps, hidden)
+                video_feature = rnn_out[:, -1, :]         # last hidden state
+                logits = self.classifier(video_feature).squeeze(1)
+                return torch.nan_to_num(logits, nan=0.0, posinf=20.0, neginf=-20.0)
+
+        return _MobileNetV3SmallGRU(*args, **kwargs)
+
+
+def _build_model(profile: ModelProfile):
+    """Instantiate the correct architecture based on profile name."""
+    name = profile.name.lower()
+    if "mnv3" in name or "mobilenet" in name:
+        # Phải khớp STUDENT_HIDDEN_DIM=128, STUDENT_DROPOUT=0.35 trong
+        # notebook train (student-s0-v21-cross-manipulation.ipynb), nếu không
+        # load_state_dict() sẽ báo size mismatch trên trọng số GRU/Linear.
+        return MobileNetV3SmallGRU(hidden_size=128, num_layers=1, dropout=0.35)
+    # default: EfficientNet-B0 + BiLSTM
+    return EfficientNetB0BiLSTM(hidden_size=256, num_layers=1, dropout=0.5, freeze_backbone=False)
+
+
 class TorchSequenceAdapter:
     def __init__(self, profile: ModelProfile):
         import torch
 
         self.profile = profile
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.model = EfficientNetB0BiLSTM(
-            hidden_size=256,
-            num_layers=1,
-            dropout=0.5,
-            freeze_backbone=False,
-        ).to(self.device)
-        checkpoint = torch.load(profile.checkpoint_path, map_location=self.device)
+        self.model = _build_model(profile).to(self.device)
+        checkpoint = torch.load(profile.checkpoint_path, map_location=self.device, weights_only=False)
         state_dict = checkpoint.get("model_state_dict", checkpoint)
         self.model.load_state_dict(state_dict)
         self.model.eval()

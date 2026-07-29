@@ -515,7 +515,7 @@ function resetPreprocessMetrics() {
 
 function refreshHostMetrics() {
     const now = performance.now();
-    const thirtySecondsAgo = now - 30000;
+    const before = now - 10000;
 
     // Sampled FPS is instantaneous — the interval between the two most recent
     // sampled frames — not averaged over any window.
@@ -529,7 +529,7 @@ function refreshHostMetrics() {
         sampledFrameTimes.splice(0, sampledFrameTimes.length - 2);
     }
 
-    while (preprocessSamples.length > 0 && preprocessSamples[0].timestamp < thirtySecondsAgo) {
+    while (preprocessSamples.length > 0 && preprocessSamples[0].timestamp < before) {
         preprocessSamples.shift();
     }
 

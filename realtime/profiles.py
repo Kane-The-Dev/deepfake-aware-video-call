@@ -5,16 +5,20 @@ from .schemas import ModelProfile, Normalization
 
 def get_default_profile() -> ModelProfile:
     return ModelProfile(
-        name=os.getenv("DEEPFAKE_MODEL_PROFILE", "vcf_teacher_effb0_bilstm_6seq"),
+        name=os.getenv("DEEPFAKE_MODEL_PROFILE", "student_mnv3_gru_s0_v21"),
         framework="torch",
         checkpoint_env="DEEPFAKE_MODEL_PATH",
         checkpoint_path=os.getenv("DEEPFAKE_MODEL_PATH") or (
-            "outputs/checkpoints/gpudecode_b0_bilstm_6seq_best.pth"
-            if os.path.exists("outputs/checkpoints/gpudecode_b0_bilstm_6seq_best.pth")
+            "outputs/checkpoints/best_student_mnv3_gru_s0_v21.pth"
+            if os.path.exists("outputs/checkpoints/best_student_mnv3_gru_s0_v21.pth")
             else None
         ),
-        input_size=int(os.getenv("DEEPFAKE_INPUT_SIZE", "300")),
-        seq_len=int(os.getenv("DEEPFAKE_SEQ_LEN", "6")),
+        # Notebook decode/augment o 300px nhung resize xuong 224 (STUDENT_IMG_SIZE)
+        # truoc khi dua vao model - model that su nhan input 224x224.
+        input_size=int(os.getenv("DEEPFAKE_INPUT_SIZE", "224")),
+        # Notebook train tren 12 frame (FRAME_INDICES = frame_12..frame_23,
+        # STUDENT_SEQ_LENGTH=12) - khong phai 6.
+        seq_len=int(os.getenv("DEEPFAKE_SEQ_LEN", "12")),
         model_fps=float(os.getenv("DEEPFAKE_MODEL_FPS", "7.5")),
         layout="B,T,C,H,W",
         normalization=Normalization(
