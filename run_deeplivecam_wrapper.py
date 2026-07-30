@@ -144,10 +144,8 @@ def process_single_frame(temp_frame: np.ndarray) -> np.ndarray:
     return temp_frame
 
 # --- WebSocket server logic ---
-# The wrapper now listens locally instead of dialing out to the FastAPI
-# server. The browser (client.js) connects directly to this port and
-# exchanges the same "process-frame" / "processed-frame" message shapes
-# that were previously relayed through server.py.
+# The wrapper listens locally and the browser (client.js) connects directly to this port and
+# exchanges the same "process-frame" / "processed-frame" message shapes that were previously relayed through server.py.
 DLC_WS_HOST = os.environ.get("DLC_WS_HOST", "127.0.0.1")
 DLC_WS_PORT = int(os.environ.get("DLC_WS_PORT", "9000"))
 

@@ -272,13 +272,13 @@ function connectDlcSocket() {
                     const rtt = now - Number(data.frameId);
                     rttSamples.push({ timestamp: now, rtt });
 
-                    // Keep only samples from the last 30 seconds
-                    const limit = now - 30000;
+                    // Keep only samples from the last 10 seconds
+                    const limit = now - 10000;
                     while (rttSamples.length > 0 && rttSamples[0].timestamp < limit) {
                         rttSamples.shift();
                     }
 
-                    // Calculate average RTT in the last 30 seconds
+                    // Calculate average RTT in the last 10 seconds
                     const sum = rttSamples.reduce((acc, s) => acc + s.rtt, 0);
                     const avg = rttSamples.length > 0 ? sum / rttSamples.length : 0;
 
