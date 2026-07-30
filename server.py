@@ -43,7 +43,8 @@ async def websocket_endpoint(ws: WebSocket):
         print("Sender connected")
     elif role == "host":
         host = ws
-        print("Host connected")
+        preprocessor.reset()
+        print("Host connected; realtime state reset")
     else:
         await ws.close(code=1008)
         return
@@ -67,7 +68,7 @@ async def websocket_endpoint(ws: WebSocket):
                 if frame is not None:
                     start_process = time.perf_counter()
                     preprocess_result = preprocessor.process(frame)
-                    if preprocess_result.sequence_ready:
+                    if preprocess_result.inference_due:
                         prediction = model_adapter.predict(
                             preprocess_result.model_input,
                             metadata={"frameId": payload.get("frameId")},
@@ -88,6 +89,11 @@ async def websocket_endpoint(ws: WebSocket):
                     "sequenceAccepted": bool(preprocess_result and preprocess_result.sequence_accepted),
                     "sequenceLength": preprocess_result.sequence_length if preprocess_result else 0,
                     "sequenceTarget": model_profile.seq_len,
+                    "frameAccepted": bool(preprocess_result and preprocess_result.frame_accepted),
+                    "frameAppended": bool(preprocess_result and preprocess_result.frame_appended),
+                    "inferenceDue": bool(preprocess_result and preprocess_result.inference_due),
+                    "rejectionReason": preprocess_result.rejection_reason if preprocess_result else "decode_failed",
+                    "modelFps": model_profile.model_fps,
                     "qualityScore": preprocess_result.quality_score if preprocess_result else None,
                     "motionScore": preprocess_result.motion_score if preprocess_result else None,
                     "ssimToPrev": preprocess_result.ssim_to_prev if preprocess_result else None,
@@ -113,6 +119,9 @@ async def websocket_endpoint(ws: WebSocket):
 
                 continue
 
+            if payload and payload.get("type") == "hangup":
+                preprocessor.reset()
+
             if ws == sender and host:
                 await host.send_text(msg)
             elif ws == host and sender:
@@ -123,7 +132,8 @@ async def websocket_endpoint(ws: WebSocket):
             print("Sender disconnected")
         elif ws == host:
             host = None
-            print("Host disconnected")
+            preprocessor.reset()
+            print("Host disconnected; realtime state reset")
 
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")

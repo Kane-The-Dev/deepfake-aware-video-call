@@ -37,6 +37,10 @@ class FramePreprocessResult:
     sequence_ready: bool
     sequence_accepted: bool
     sequence_length: int
+    frame_accepted: bool = False
+    frame_appended: bool = False
+    inference_due: bool = False
+    rejection_reason: str | None = None
     tensor_shape: list[int] | None = None
     quality_score: float | None = None
     motion_score: float | None = None

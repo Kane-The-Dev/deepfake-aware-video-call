@@ -69,3 +69,6 @@ node_modules/
 switch_states.json
 local_settings.py
 .env
+*.zip
+__pycache__
+checkpoints/
