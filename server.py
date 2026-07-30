@@ -40,7 +40,8 @@ async def websocket_endpoint(ws: WebSocket):
 
     if role == "sender":
         sender = ws
-        print("Sender connected")
+        preprocessor.reset()
+        print("Sender connected; realtime state reset")
     elif role == "host":
         host = ws
         preprocessor.reset()
@@ -129,7 +130,8 @@ async def websocket_endpoint(ws: WebSocket):
     except WebSocketDisconnect:
         if ws == sender:
             sender = None
-            print("Sender disconnected")
+            preprocessor.reset()
+            print("Sender disconnected; realtime state reset")
         elif ws == host:
             host = None
             preprocessor.reset()

@@ -25,6 +25,8 @@ def get_default_profile() -> ModelProfile:
             mean=(0.485, 0.456, 0.406),
             std=(0.229, 0.224, 0.225),
         ),
+        # Realtime demo operating threshold selected from webcam testing.
+        # It is not interpreted as a calibrated probability.
         threshold=float(os.getenv("DEEPFAKE_THRESHOLD", "0.49")),
         crop_margin=float(os.getenv("DEEPFAKE_CROP_MARGIN", "1.3")),
         min_detection_confidence=float(os.getenv("DEEPFAKE_MIN_DETECTION_CONFIDENCE", "0.5")),
