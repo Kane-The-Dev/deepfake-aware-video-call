@@ -66,14 +66,14 @@ let currentCallingContact = null;
 let localVideoTrack = null;
 let localAudioTrack = null;
 const preprocessSamples = []; // { timestamp, processingMs, faceDetected }
-const predictionSamples = []; // valid model predictions only: { timestamp, score, label }
+const predictionSamples = []; // valid model predictions only: { timestamp, deepfakeScore }
 const sampledFrameTimes = [];
 let latestFaceConfidence = 0;
 let latestFaceDetected = null;
 let displayedFaceDetected = false; // debounced value actually shown in the UI
 let noFaceSince = null; // timestamp when latestFaceDetected first became false
 const NO_FACE_DEBOUNCE_MS = 250;
-let deepfakeThreshold = 0.06;
+let deepfakeThreshold = 0.49;
 let isClientCameraOn = false;
 
 let socket = null;
@@ -142,9 +142,15 @@ function startConnection() {
         }
 
         if (data.type === "frame-result") {
+            const receivedAt = performance.now();
             const processingMs = Number(data.processingMs || 0);
             const faceDetected = !!data.faceDetected;
             const deepfakeScore = Number(data.deepfakeScore);
+
+            // Only treat the score as a prediction when the backend actually
+            // ran the model on a newly accepted sequence. A missing score must
+            // not be converted to zero because zero would look like a valid
+            // prediction for the real class.
             const hasValidPrediction =
                 data.inferenceDue === true &&
                 data.sequenceAccepted === true &&
@@ -155,38 +161,43 @@ function startConnection() {
             if (faceDetected) {
                 noFaceSince = null;
             } else if (noFaceSince === null) {
-                // Face just went from detected/unknown to not-detected; start the debounce timer.
-                noFaceSince = performance.now();
+                noFaceSince = receivedAt;
             }
 
             latestFaceDetected = faceDetected;
             latestFaceConfidence = faceDetected ? Number(data.faceDetected || 0) : 0;
-            if (data.threshold !== undefined && data.threshold !== null) {
-                deepfakeThreshold = Number(data.threshold);
+
+            const receivedThreshold = Number(data.threshold);
+            if (Number.isFinite(receivedThreshold)) {
+                deepfakeThreshold = receivedThreshold;
             }
 
-            const receivedAt = performance.now();
             preprocessSamples.push({
                 timestamp: receivedAt,
                 processingMs: processingMs,
-                faceDetected: faceDetected,
+                faceDetected: faceDetected
             });
 
             if (hasValidPrediction) {
                 predictionSamples.push({
                     timestamp: receivedAt,
-                    score: deepfakeScore,
-                    label: data.label,
+                    deepfakeScore: deepfakeScore
                 });
             }
 
             refreshHostMetrics();
 
             hostFrameSampleInFlight = false;
-            const modelFps = Number(data.modelFps || 7.5);
-            const intervalMs = modelFps > 0 ? 1000 / modelFps : 0;
+
+            const modelFps = Number(data.modelFps);
+            const intervalMs = Number.isFinite(modelFps) && modelFps > 0
+                ? 1000 / modelFps
+                : 1000 / 7.5;
             const capturedAt = Number(data.capturedAt);
-            const elapsedMs = Number.isFinite(capturedAt) ? receivedAt - capturedAt : processingMs;
+            const elapsedMs = Number.isFinite(capturedAt)
+                ? receivedAt - capturedAt
+                : processingMs;
+
             scheduleHostFrameSample(Math.max(0, intervalMs - elapsedMs));
         }
 
@@ -559,12 +570,17 @@ function refreshHostMetrics() {
         totalProcessingMs += sample.processingMs;
     }
 
+    let totalDeepfakeScore = 0;
+    for (const prediction of predictionSamples) {
+        totalDeepfakeScore += prediction.deepfakeScore;
+    }
+
     const count = preprocessSamples.length;
+    const predictionCount = predictionSamples.length;
     const avgProcess = count > 0 ? totalProcessingMs / count : 0;
-    const latestPrediction = predictionSamples.length > 0
-        ? predictionSamples[predictionSamples.length - 1]
+    const avgDeepfakeScore = predictionCount > 0
+        ? totalDeepfakeScore / predictionCount
         : null;
-    const displayedDeepfakeScore = latestPrediction ? latestPrediction.score : null;
 
     if (sampledFps) {
         sampledFps.textContent = `${fps.toFixed(1)} fps`;
@@ -588,14 +604,28 @@ function refreshHostMetrics() {
             : "Face detected";
     }
     if (averageDeepfakeScore) {
-        if (displayedDeepfakeScore === null) {
+        if (avgDeepfakeScore === null) {
             averageDeepfakeScore.textContent = "Collecting sequence...";
             averageDeepfakeScore.style.color = "";
         } else {
-            averageDeepfakeScore.textContent = `${(displayedDeepfakeScore * 100).toFixed(1)}%`;
-            averageDeepfakeScore.style.color = displayedDeepfakeScore >= deepfakeThreshold
-                ? "#d83d3d"
-                : "#35c66a";
+            averageDeepfakeScore.textContent = `${(avgDeepfakeScore * 100).toFixed(1)}%`;
+
+            if (avgDeepfakeScore >= deepfakeThreshold) {
+                averageDeepfakeScore.style.color = "#d83d3d"; // Red
+            } else if (avgDeepfakeScore >= deepfakeThreshold - 0.2) {
+                const t = (avgDeepfakeScore - (deepfakeThreshold - 0.2)) / 0.2;
+
+                const green = { r: 0x35, g: 0xc6, b: 0x6a };
+                const red   = { r: 0xd8, g: 0x3d, b: 0x3d };
+
+                const r = Math.round(green.r + (red.r - green.r) * t);
+                const g = Math.round(green.g + (red.g - green.g) * t);
+                const b = Math.round(green.b + (red.b - green.b) * t);
+
+                averageDeepfakeScore.style.color = `rgb(${r}, ${g}, ${b})`;
+            } else {
+                averageDeepfakeScore.style.color = "#35c66a"; // Green
+            }
         }
     }
 }
