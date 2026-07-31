@@ -145,9 +145,8 @@ def _build_model(profile: ModelProfile):
     """Instantiate the correct architecture based on profile name."""
     name = profile.name.lower()
     if "mnv3" in name or "mobilenet" in name:
-        # Phải khớp STUDENT_HIDDEN_DIM=128, STUDENT_DROPOUT=0.35 trong
-        # notebook train (student-s0-v21-cross-manipulation.ipynb), nếu không
-        # load_state_dict() sẽ báo size mismatch trên trọng số GRU/Linear.
+        # Phải khớp STUDENT_HIDDEN_DIM=128, STUDENT_DROPOUT=0.35 trong notebook train,
+        # nếu không, load_state_dict() sẽ báo size mismatch trên trọng số GRU/Linear.
         return MobileNetV3SmallGRU(hidden_size=128, num_layers=1, dropout=0.35)
     # default: EfficientNet-B0 + BiLSTM
     return EfficientNetB0BiLSTM(hidden_size=256, num_layers=1, dropout=0.5, freeze_backbone=False)

@@ -11,7 +11,7 @@ print("Loaded:", adapter.loaded)
 print("Status:", adapter.status)
 print("Error:", getattr(adapter, "error", None))
 
-assert profile.name == "student_mnv3_gru_s0_v21"
+assert profile.name == "student_mobilenet_gru"
 assert profile.seq_len == 12
 assert profile.input_size == 224
 assert adapter.loaded

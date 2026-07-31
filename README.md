@@ -18,7 +18,7 @@ Bộ phát hiện thời gian thực hiện tại sử dụng **mô hình studen
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Hồ sơ mô hình (profile) | `student_mnv3_gru_s0_v21` |
+| Hồ sơ mô hình (profile) | `student_mobilenet_gru` |
 | Kiến trúc | MobileNetV3-Small + GRU một chiều |
 | Độ dài chuỗi | 12 khung mặt |
 | Kích thước đầu vào | 224 × 224 pixel |
@@ -30,7 +30,7 @@ Bộ phát hiện thời gian thực hiện tại sử dụng **mô hình studen
 
 Điểm số càng cao thì mô hình càng nghiêng về khả năng đây là khuôn mặt giả. Đây là **điểm rủi ro** của mô hình, **không được** hiểu là một xác suất đã được hiệu chỉnh đầy đủ (calibrated probability).
 
-Ngưỡng mặc định cho thời gian thực là `0.49`. Đây là một ngưỡng vận hành được chọn dựa trên thử nghiệm demo qua webcam nhằm giảm cảnh báo giả (false alarm). Đây **không phải** là ngưỡng chính thức theo từng chuỗi (per-sequence threshold) từ artifact huấn luyện gốc, và có thể cần hiệu chỉnh lại khi đổi camera, thiết lập nén video, hoặc môi trường triển khai khác.
+Ngưỡng mặc định cho thời gian thực là `0.6`. Đây là một ngưỡng vận hành được chọn dựa trên thử nghiệm demo qua webcam nhằm giảm cảnh báo giả (false alarm). Đây **không phải** là ngưỡng chính thức theo từng chuỗi (per-sequence threshold) từ artifact huấn luyện gốc, và có thể cần hiệu chỉnh lại khi đổi camera, thiết lập nén video, hoặc môi trường triển khai khác.
 
 ## Luồng Tiền xử lý Thời gian thực
 
@@ -82,8 +82,7 @@ project/
 │   ├── login.js
 │   └── style.css
 ├── checkpoints/                    # Chỉ lưu cục bộ (local only)
-│   └── student-s0-v21/
-│       └── student_model_state_dict.pth
+│   └── student_model_state_dict_finetune.pth
 ├── Deep-Live-Cam/                  # Git submodule
 ├── requirements.txt
 ├── Dockerfile
@@ -142,19 +141,19 @@ Tạo thư mục checkpoint cục bộ:
 ### macOS / Linux
 
 ```bash
-mkdir -p checkpoints/student-s0-v21
+mkdir -p checkpoints
 ```
 
 ### Windows (CMD)
 
 ```bash
-mkdir checkpoints\student-s0-v21
+mkdir checkpoints
 ```
 
-Đặt file state dictionary của mô hình S0-V21 tại:
+Đặt file .pth của mô hình tại:
 
 ```text
-checkpoints/student-s0-v21/student_model_state_dict.pth
+checkpoints/student_model_state_dict_finetune.pth
 ```
 
 ## 4. Cấu hình Bộ Phát hiện Thời gian thực
@@ -164,13 +163,13 @@ Từ thư mục gốc của repo:
 ### macOS / Linux
 
 ```bash
-# nếu sử dụng model khác thì đổi tên "$PWD/checkpoints/student-s0-v21/<tên model>.pth"
-export DEEPFAKE_MODEL_PATH="$PWD/checkpoints/student-s0-v21/best_student_mnv3_gru_s0_v21.pth"
-export DEEPFAKE_MODEL_PROFILE="student_mnv3_gru_s0_v21"
+# nếu sử dụng model khác thì đổi tên "$PWD/checkpoints/<tên model>.pth"
+export DEEPFAKE_MODEL_PATH="$PWD/checkpoints/student_model_state_dict_finetune.pth"
+export DEEPFAKE_MODEL_PROFILE="student_mobilenet_gru"
 export DEEPFAKE_INPUT_SIZE="224"
 export DEEPFAKE_SEQ_LEN="12"
-export DEEPFAKE_MODEL_FPS="5"
-export DEEPFAKE_THRESHOLD="0.49"
+export DEEPFAKE_MODEL_FPS="7.5"
+export DEEPFAKE_THRESHOLD="0.6"
 
 export DEEPFAKE_ENFORCE_QUALITY_THRESHOLDS="0"
 export DEEPFAKE_MAX_DUPLICATE_RATIO="1.0"
@@ -180,13 +179,13 @@ export DEEPFAKE_MIN_MOTION_SCORE="0.0"
 ### Windows (CMD)
 
 ```bash
-# nếu sử dụng model khác thì đổi tên %cd%\checkpoints\student-s0-v21\<tên model>.pth
-set DEEPFAKE_MODEL_PATH=%cd%\checkpoints\student-s0-v21\best_student_mnv3_gru_s0_v21.pth
-set DEEPFAKE_MODEL_PROFILE=student_mnv3_gru_s0_v21
+# nếu sử dụng model khác thì đổi tên %cd%\checkpoints\<tên model>.pth
+set DEEPFAKE_MODEL_PATH=%cd%\checkpoints\student_model_state_dict_finetune.pth
+set DEEPFAKE_MODEL_PROFILE=student_mobilenet_gru
 set DEEPFAKE_INPUT_SIZE=224
 set DEEPFAKE_SEQ_LEN=12
-set DEEPFAKE_MODEL_FPS=5
-set DEEPFAKE_THRESHOLD=0.49
+set DEEPFAKE_MODEL_FPS=7.5
+set DEEPFAKE_THRESHOLD=0.6
 
 set DEEPFAKE_ENFORCE_QUALITY_THRESHOLDS=0
 set DEEPFAKE_MAX_DUPLICATE_RATIO=1.0
@@ -208,9 +207,9 @@ python verify_model.py
 Kết quả mong đợi:
 
 ```text
-Profile: student_mnv3_gru_s0_v21
+Profile: student_mobilenet_gru
 Input: [1, 12, 3, 224, 224]
-Threshold: 0.49
+Threshold: 0.6
 Loaded: True
 Status: loaded
 Error: None
@@ -478,7 +477,7 @@ Docker không bắt buộc cho phát triển cục bộ. Giao diện desktop c�
 
 - Bộ tiền xử lý thời gian thực chỉ chọn một khuôn mặt chính.
 - Chuyển động nhanh, hình mờ, hình học cắt khung không ổn định, và việc nén video có thể gây biến động điểm số.
-- Ngưỡng `0.49` là một điểm vận hành cho mục đích demo, không phải một ngưỡng đã được hiệu chỉnh phổ quát.
+- Ngưỡng `0.6` là một điểm vận hành cho mục đích demo, không phải một ngưỡng đã được hiệu chỉnh phổ quát.
 - Hiệu năng và độ chính xác có thể thay đổi tùy theo camera, điều kiện ánh sáng, codec, và phương pháp thao túng (manipulation method).
 - Hoán đổi khuôn mặt bằng Deep-Live-Cam chạy chậm trên các hệ thống CPU-only đời cũ.
 - Hệ thống hiện tại **chưa** bao gồm: theo dõi khuôn mặt (face tracking), gating theo góc quay đầu (head-pose), suy luận đa khuôn mặt, hiệu chỉnh xác suất đầy đủ, hay tinh chỉnh (fine-tuning) theo từng phương pháp thao túng cụ thể.
