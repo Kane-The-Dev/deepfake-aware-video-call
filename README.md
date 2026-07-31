@@ -1,227 +1,479 @@
-# Simple WebRTC Client and Host
+# Deepfake-Aware LAN Video Call
 
-This is a small LAN video-call demo.
+A LAN video-call prototype that combines WebRTC communication, realtime face preprocessing, a sequence-based deepfake detector, and optional Deep-Live-Cam face swapping for demonstration and testing.
 
-The Client can turn on their camera and microphone, then connect to the Host. The Host can choose a fake contact to open the call screen, receive the Client stream, and optionally turn on their own camera and microphone for local preview only.
+The current realtime detector uses the **S0-V21 student model**. The application receives sampled video frames from the Host page, detects and crops one primary face, builds a fixed-length sequence, normalizes the sequence, and runs PyTorch inference when a new valid sequence is ready.
 
-The Host camera and microphone are not sent back to the Client.
+## Features
 
-The project also includes an extra Deep-Live-Cam submodule for real-time face-swapping effects. From the client, you can open Deep-Live-Cam and it will affect the camera output in real time, as long as you select a source face inside the Deep-Live-Cam UI.
+- Browser-based Client and Host pages.
+- WebRTC video and audio transmission over a local network.
+- Realtime face detection, crop, quality assessment, motion measurement, and sequence construction.
+- MobileNetV3-Small + GRU deepfake detector.
+- Optional Deep-Live-Cam WebSocket wrapper for face-swap demonstrations.
+- Explicit model and preprocessing status returned to the Host.
+- Unit tests for the realtime model contract and sequence-admission logic.
 
-## Project Files
+## Active Realtime Model Contract
 
-    project/
-    |-- server.py
-    |-- requirements.txt
-    |-- README.md
-    |-- vcf_pipeline/
-    |   |-- preprocess_vcf.py
-    |   |-- resume_preprocess.py
-    |   |-- inference_preprocessor.py
-    |   |-- dataset.py
-    |   |-- eda_vcf.py
-    |   |-- inspect_vcf.py
-    |   `-- configs/
-    |       `-- default.yaml
-    `-- static/
-        |-- style.css
-        |-- login.js
-        |-- client/
-        |   |-- index.html
-        |   |-- app.html
-        |   `-- client.js
-        `-- host/
-            |-- index.html
-            |-- app.html
-            `-- host.js
+| Property | Value |
+|---|---|
+| Model profile | `student_mnv3_gru_s0_v21` |
+| Architecture | MobileNetV3-Small + unidirectional GRU |
+| Sequence length | 12 face frames |
+| Input size | 224 × 224 pixels |
+| Tensor layout | `[B, T, C, H, W]` |
+| Color format | RGB |
+| Normalization | ImageNet mean and standard deviation |
+| Positive class | Fake |
+| Output | Sigmoid fake-risk score |
 
-## 1. Install Requirements
+A higher score indicates that the model is more strongly inclined toward the fake class. The score is a model risk score and must not be interpreted as a fully calibrated probability.
 
-If you want to use virtual environment
+The default realtime threshold is `0.49`. It is an operating threshold selected from webcam demonstration testing to reduce false alarms. It is not the official per-sequence threshold from the training artifact and may require recalibration for another camera, compression setting, or deployment environment.
 
-    .\venv\Scripts\activate.bat
+## Realtime Preprocessing Flow
 
-Open a terminal in this project folder, then run:
+```text
+Incoming video frame
+        ↓
+Face detection and largest-face selection
+        ↓
+Margin-based square crop
+        ↓
+Frame validity and quality assessment
+        ↓
+Sampling according to model_fps
+        ↓
+Motion measurement against the previous selected frame
+        ↓
+Fixed 12-frame sequence buffer
+        ↓
+Resize to 224 × 224 and RGB conversion
+        ↓
+ImageNet normalization
+        ↓
+Tensor [1, 12, 3, 224, 224]
+        ↓
+MobileNetV3-Small + GRU inference
+```
 
-    git submodule update --init --recursive
-    pip install -r requirements.txt
+Invalid frames are not appended to the model sequence. Inference occurs only when a newly updated full sequence is accepted, which prevents repeated inference on an unchanged buffer. Realtime state is reset between call sessions.
 
-## 1.1. Run With Docker
+## Project Structure
 
-If you want to run the server in Docker instead of installing Python locally:
+```text
+project/
+├── server.py
+├── run_deeplivecam_wrapper.py
+├── realtime/
+│   ├── __init__.py
+│   ├── schemas.py
+│   ├── profiles.py
+│   ├── preprocess.py
+│   └── models.py
+├── tests/
+│   └── test_realtime_contract.py
+├── static/
+│   ├── client/
+│   ├── host/
+│   ├── resources/
+│   ├── login.js
+│   └── style.css
+├── outputs/
+│   ├── deployment/
+│   ├── metrics/
+│   └── predictions/
+├── checkpoints/                    # Local only; not committed
+│   └── student-s0-v21/
+│       └── student_model_state_dict.pth
+├── Deep-Live-Cam/                  # Git submodule
+├── REALTIME_MODEL_INTEGRATION.md
+├── requirements.txt
+├── Dockerfile
+├── docker-compose.yml
+└── README.md
+```
 
-    docker compose up --build
+## 1. Clone and Initialize Submodules
+
+```bash
+git clone <repository-url>
+cd deepfake-aware-video-call
+git submodule update --init --recursive
+```
+
+The realtime preprocessor can run with its local fallback quality and motion implementations when the optional external preprocessing submodule is unavailable.
+
+## 2. Create the Main Runtime Environment
+
+Python 3.12 is supported for the web server and realtime detector.
+
+Using `uv`:
+
+```bash
+uv venv .venv
+source .venv/bin/activate
+```
+
+Install the main runtime dependencies:
+
+```bash
+uv pip install \
+  fastapi \
+  "uvicorn[standard]" \
+  "opencv-python==4.11.0.86" \
+  "numpy>=1.23.5,<2" \
+  torch \
+  torchvision \
+  albumentations \
+  scikit-image
+```
+
+Alternatively, install the repository requirements:
+
+```bash
+pip install -r requirements.txt
+```
+
+The full requirements file also contains optional Deep-Live-Cam packages and can be substantially heavier than the minimal server environment.
+
+## 3. Place the Deployment Checkpoint
+
+Create the local checkpoint directory:
+
+```bash
+mkdir -p checkpoints/student-s0-v21
+```
+
+Place the S0-V21 deployment state dictionary at:
+
+```text
+checkpoints/student-s0-v21/student_model_state_dict.pth
+```
+
+Checkpoint files are intentionally excluded from Git.
+
+## 4. Configure the Realtime Detector
+
+From the repository root:
+
+```bash
+export DEEPFAKE_MODEL_PATH="$PWD/checkpoints/student-s0-v21/student_model_state_dict.pth"
+export DEEPFAKE_MODEL_PROFILE="student_mnv3_gru_s0_v21"
+export DEEPFAKE_INPUT_SIZE="224"
+export DEEPFAKE_SEQ_LEN="12"
+export DEEPFAKE_MODEL_FPS="5"
+export DEEPFAKE_THRESHOLD="0.49"
+
+export DEEPFAKE_ENFORCE_QUALITY_THRESHOLDS="0"
+export DEEPFAKE_MAX_DUPLICATE_RATIO="1.0"
+export DEEPFAKE_MIN_MOTION_SCORE="0.0"
+```
+
+The quality, duplicate, and motion gates are intentionally permissive in the current demonstration so normal video-call behavior does not prevent inference.
+
+## 5. Verify the Model Contract
+
+```bash
+python - <<'PY'
+from realtime.models import create_model_adapter
+from realtime.profiles import get_default_profile
+
+profile = get_default_profile()
+adapter = create_model_adapter(profile)
+
+print("Profile:", profile.name)
+print("Input:", [1, profile.seq_len, 3, profile.input_size, profile.input_size])
+print("Threshold:", profile.threshold)
+print("Loaded:", adapter.loaded)
+print("Status:", adapter.status)
+print("Error:", getattr(adapter, "error", None))
+
+assert profile.name == "student_mnv3_gru_s0_v21"
+assert profile.seq_len == 12
+assert profile.input_size == 224
+assert adapter.loaded
+assert adapter.status == "loaded"
+
+print("REALTIME MODEL CONTRACT OK")
+PY
+```
+
+Expected contract:
+
+```text
+Profile: student_mnv3_gru_s0_v21
+Input: [1, 12, 3, 224, 224]
+Threshold: 0.49
+Loaded: True
+Status: loaded
+REALTIME MODEL CONTRACT OK
+```
+
+## 6. Run the Web Application
+
+### Local testing
+
+```bash
+python -m uvicorn server:app \
+  --host 127.0.0.1 \
+  --port 8000 \
+  --reload
+```
+
+Open:
+
+```text
+http://127.0.0.1:8000/host/
+http://127.0.0.1:8000/client/
+```
+
+### LAN testing
+
+```bash
+python -m uvicorn server:app \
+  --host 0.0.0.0 \
+  --port 8000
+```
+
+Find the server computer's LAN address:
+
+```bash
+hostname -I
+```
+
+Open the following URLs, replacing `192.168.x.x` with that address:
+
+```text
+http://192.168.x.x:8000/host/
+http://192.168.x.x:8000/client/
+```
+
+Both devices must be connected to the same local network. Browser camera access is normally allowed on `localhost`; a plain LAN HTTP address may require browser permission or HTTPS depending on the browser.
+
+## 7. Use the Video Call
+
+The demo login accepts any display name and uses this password:
+
+```text
+12345679
+```
+
+Recommended order:
+
+1. Open and log in to the Host page.
+2. Open and log in to the Client page.
+3. Enable the Client camera and microphone as needed.
+4. Press **Connect** on the Client.
+5. The Host receives the Client stream.
+6. The Host samples frames and displays realtime detection information.
+7. Press **Close Call** to end the session and reset realtime state.
+
+The Host camera and microphone are local-preview features and are not sent back to the Client in the current prototype.
+
+## 8. Realtime Result Fields
+
+For each sampled frame, the server returns diagnostic fields including:
+
+```text
+faceDetected
+frameAccepted
+frameAppended
+sequenceLength
+sequenceTarget
+sequenceReady
+sequenceAccepted
+inferenceDue
+rejectionReason
+qualityScore
+motionScore
+ssimToPrev
+deepfakeScore
+label
+threshold
+modelLoaded
+modelStatus
+modelError
+detectorStatus
+pipelineStatus
+```
+
+A missing score while the sequence is still being collected is normal. The application should not treat a missing prediction as a zero fake score.
+
+## 9. Optional Deep-Live-Cam Integration
+
+Deep-Live-Cam is optional and is used to generate face-swapped video for demonstration. It is computationally expensive on CPU-only hardware, so it should run in a separate Python 3.11 environment.
+
+### Create a separate environment
+
+```bash
+uv python install 3.11
+uv venv --python 3.11 --seed .venv-dlc
+source .venv-dlc/bin/activate
+```
+
+Install the CPU runtime dependencies required by the wrapper:
+
+```bash
+uv pip install --upgrade pip setuptools wheel cython
+uv pip install "numpy>=1.23.5,<2"
+uv pip install \
+  "opencv-python==4.11.0.86" \
+  "onnx==1.18.0" \
+  onnxruntime \
+  "insightface==0.7.3" \
+  "cv2_enumerate_cameras==1.1.15" \
+  "psutil==5.9.8" \
+  "PySide6>=6.7,<7" \
+  "pillow==12.1.1" \
+  "tqdm>=4.65.0" \
+  "typing-extensions>=4.8.0" \
+  websockets \
+  "protobuf==4.25.1" \
+  scikit-image
+```
+
+Install any additional packages required by the selected Deep-Live-Cam processors. Use `onnxruntime`, not `onnxruntime-gpu`, on a CPU-only machine.
+
+### Place Deep-Live-Cam models
+
+At minimum, place the face-swap model under:
+
+```text
+Deep-Live-Cam/models/inswapper_128_fp16.onnx
+```
+
+An optional enhancer model can be placed at:
+
+```text
+Deep-Live-Cam/models/gfpgan-1024.onnx
+```
+
+Disable face enhancement during CPU-only demonstrations to reduce latency.
+
+### Run the wrapper
+
+```bash
+DLC_WS_HOST=127.0.0.1 \
+DLC_WS_PORT=9000 \
+python run_deeplivecam_wrapper.py
+```
+
+The wrapper should report:
+
+```text
+[DLC.WEBSOCKET] Starting local wrapper websocket server on ws://127.0.0.1:9000
+```
+
+Verify the listening port:
+
+```bash
+ss -ltnp | grep ':9000'
+```
+
+In the Deep-Live-Cam window:
+
+1. Select a source-face image.
+2. Enable the face-swap processor.
+3. Keep face enhancement disabled for CPU testing.
+4. Keep the wrapper running.
+
+On the Client page:
+
+1. Enable the camera.
+2. Press **Connect to DeepLiveCam**.
+3. Wait for the connection status to confirm success.
+4. Press **Connect** to send the processed stream to the Host.
+
+The Client browser and Deep-Live-Cam wrapper must run on the same computer because the Client connects to `ws://127.0.0.1:9000`.
+
+## 10. Run Tests
+
+Activate the main runtime environment:
+
+```bash
+source .venv/bin/activate
+```
+
+Compile the main Python modules:
+
+```bash
+python -m py_compile \
+  realtime/preprocess.py \
+  realtime/profiles.py \
+  realtime/schemas.py \
+  realtime/models.py \
+  server.py
+```
+
+Run the realtime contract tests:
+
+```bash
+python -m unittest tests.test_realtime_contract -v
+```
+
+Expected result:
+
+```text
+Ran 7 tests
+OK
+```
+
+The tests cover:
+
+- Active student-model input shape.
+- Blank-frame handling.
+- Model-FPS sampling behavior.
+- Rejection of hard-invalid frames.
+- Inference only on newly accepted full sequences.
+- Realtime state reset.
+- Non-fatal behavior when no checkpoint is configured.
+
+## 11. Docker
+
+Docker is optional for the FastAPI web server:
+
+```bash
+docker compose up --build
+```
 
 Then open:
 
-    http://localhost:8000/host/
-    http://localhost:8000/client/
-
-The compose setup mounts the project directory into the container and runs
-Uvicorn with `--reload`, so code changes are picked up automatically.
-
-If you prefer plain Docker without Compose:
-
-    docker build -t simple-webrtc-app .
-    docker run --rm -p 8000:8000 simple-webrtc-app
-
-## 2. Start The Server
-
-For local testing on one computer:
-
-    python -m uvicorn server:app --host 127.0.0.1 --port 8000
-
-For LAN testing with another device on the same Wi-Fi:
-
-    python -m uvicorn server:app --host 0.0.0.0 --port 8000
-
-Keep this terminal open while using the app.
-
-## 3. Open The App
-
-For local testing on one computer:
-
-    http://127.0.0.1:8000/host/
-    http://127.0.0.1:8000/client/
-
-For LAN testing, replace 192.168.x.x with the server computer's local IP address:
-
-    http://192.168.x.x:8000/host/
-    http://192.168.x.x:8000/client/
-
-Open the Host page first, then open the Client page.
-
-## 4. Login
-
-Both pages use the same simple login screen.
-
-Use any name.
-
-Use this password:
-
-    12345679
-
-After login, the page opens its app screen automatically.
-
-## 5. Use The Host
-
-1. Login on the Host page.
-2. Click any fake contact.
-3. The call screen opens.
-4. Optional: click Turn On Camera or Turn On Mic for Host local preview.
-
-The Host preview is local only. It is not sent to the Client.
-
-## 6. Use The Client
-
-1. Login on the Client page.
-2. Click Turn On Camera and/or Turn On Mic.
-3. Click Connect.
-4. The Host should receive the Client stream.
-5. Click Close Call to stop the Client call.
-
-## 6.1. Deep-Live-Cam Support
-
-The project also includes an additional Deep-Live-Cam submodule for real-time camera effects.
-
-In order to use the Deep-Live-Cam app, download these models:
-* [inswapper_128_fp16.onnx](https://huggingface.co/hacksider/deep-live-cam/resolve/main/inswapper_128_fp16.onnx)
-* [gfpgan-1024.onnx](https://huggingface.co/hacksider/deep-live-cam/resolve/main/gfpgan-1024.onnx)
-
-Place both model files in the `Deep-Live-Cam/models/` directory.
-
-Once the models are in place, you need to run
-
-    python run_deeplivecam_wrapper.py
-
-Then, you can freely connect to Deep-Live-Cam from the client app. The effect will be applied to the camera output in real time, but first you must select a source face inside the Deep-Live-Cam UI.
-
-## Stop The Server
-
-Go back to the terminal and press:
-
-    Ctrl + C
-
-## Notes
-
-Use 127.0.0.1 or localhost for same-computer testing because browsers allow camera access there.
-
-For LAN testing, both devices must be on the same network. Some browsers may block camera access from a LAN IP unless HTTPS is used.
-
-## 7. VCF Preprocessing Pipeline
-
-The repository also includes a preprocessing pipeline for VCF video datasets under `vcf_pipeline/`. It prepares raw videos for deepfake detection workflows by parsing metadata, splitting data, extracting face crops, and packaging inference-time preprocessing.
-
-### 7.1. Requirements
-
-Install the project dependencies first:
-
-    pip install -r requirements.txt
-
-MediaPipe is recommended for faster face detection:
-
-    pip install mediapipe
-
-Pipeline settings are stored in:
-
-    vcf_pipeline/configs/default.yaml
-
-### 7.2. Main Pipeline Scripts
-
-- `vcf_pipeline/preprocess_vcf.py` parses metadata, creates train/validation/test splits, and optionally extracts face crops.
-- `vcf_pipeline/resume_preprocess.py` resumes interrupted preprocessing jobs.
-- `vcf_pipeline/dataset.py` provides PyTorch dataset classes for training.
-- `vcf_pipeline/inference_preprocessor.py` wraps the face detection, crop, resize, and normalization logic for inference.
-- `vcf_pipeline/eda_vcf.py` generates exploratory analysis from the metadata.
-- `vcf_pipeline/inspect_vcf.py` helps verify the extracted face crops.
-
-### 7.3. Execution
-
-Parse metadata and create splits without extracting faces:
-
-    python vcf_pipeline/preprocess_vcf.py --root /path/to/vcf/dataset --output /path/to/output/dir
-
-Run the full pipeline with face extraction:
-
-    python vcf_pipeline/preprocess_vcf.py --root /path/to/vcf/dataset --output /path/to/output/dir --extract-faces true --workers 4
-
-Resume a stopped run:
-
-    python vcf_pipeline/resume_preprocess.py
-
-Run a sanity check on extracted faces:
-
-    python vcf_pipeline/inspect_vcf.py --manifest /path/to/output/face_cache_manifest.csv --output preview.jpg
-
-### 7.4. Workflow Summary
-
-The pipeline follows this flow:
-
-1. Parse metadata from the raw video directory.
-2. Split the dataset into train, validation, and test sets using group-aware splitting.
-3. Detect and crop faces, then resize them to 224x224.
-4. Load cropped faces through the dataset classes for training.
-5. Reuse the same preprocessing logic in `inference_preprocessor.py` for real-time inference.
-
-### 7.5. Real-Time Integration
-
-The preprocessing module is designed to plug into a WebRTC or FastAPI backend. The server can extract frames from the client stream, pass them through `InferencePreprocessor`, and send the resulting tensor into a deepfake detection model while keeping training and inference preprocessing consistent.
-
-The real-time host demo now uses a model-profile contract for the teacher
-`EfficientNet-B0 + BiLSTM` checkpoint trained from
-`../vcf-teacher-effb0-bilstm-6seq-gpudecode.ipynb`:
-
-    DEEPFAKE_MODEL_PATH=/path/to/gpudecode_b0_bilstm_6seq_best.pth \
-    python -m uvicorn server:app --host 127.0.0.1 --port 8000
-
-If `DEEPFAKE_MODEL_PATH` is not set, the demo still runs face preprocessing,
-quality/motion metrics, and the 24-frame sequence buffer. The server returns
-`modelStatus=missing_checkpoint` and leaves `deepfakeScore` empty until a
-checkpoint is provided.
-
-The real-time preprocessor consumes `vcf-dataset-pipeline` as a pinned submodule
-at `external/vcf-dataset-pipeline`. It is pinned to commit `e695f14` to match the
-teacher model contract (`seq_len=24`, `image_size=300`, `model_fps=7.5`). To use
-a different local pipeline checkout while developing, set:
-
-    VCF_PIPELINE_PATH=/path/to/vcf-dataset-pipeline
+```text
+http://localhost:8000/host/
+http://localhost:8000/client/
+```
+
+Docker is not required for local development. The Deep-Live-Cam desktop GUI and local WebSocket wrapper are better run directly on the host operating system rather than inside the server container.
+
+## 12. Current Limitations
+
+- The realtime preprocessor selects one primary face.
+- Rapid motion, blur, unstable crop geometry, and compression can cause score variation.
+- The `0.49` threshold is a demonstration operating point rather than a universally calibrated threshold.
+- Performance and accuracy may change across cameras, lighting conditions, codecs, and manipulation methods.
+- Deep-Live-Cam face swapping is slow on older CPU-only systems.
+- The current system does not include face tracking, head-pose gating, multi-face reasoning, full probability calibration, or domain-specific fine-tuning for every manipulation method.
+
+These limitations are appropriate future-work items and do not change the current realtime contract.
+
+## 13. Files That Must Not Be Committed
+
+Keep the following local:
+
+```text
+.venv/
+.venv-dlc/
+checkpoints/
+*.pth
+*.onnx
+__pycache__/
+```
+
+Verify before committing:
+
+```bash
+git status --short
+git diff --check
+```

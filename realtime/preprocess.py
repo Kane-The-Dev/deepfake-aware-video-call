@@ -80,6 +80,14 @@ def _fallback_quality(record, quality):
         0,
         1,
     ))
+    passes = (
+        laplacian_var >= float(quality.min_blur)
+        and float(quality.min_brightness) <= mean_intensity <= float(quality.max_brightness)
+        and contrast_std >= float(quality.min_contrast)
+    )
+    if bool(quality.enforce_thresholds) and not passes:
+        record.hard_invalid = True
+        return False
     return True
 
 
@@ -105,14 +113,14 @@ class RealtimePreprocessor:
     def __init__(self, profile: ModelProfile):
         self.profile = profile
         self.quality_config = SimpleNamespace(
-            enforce_thresholds=False,
+            enforce_thresholds=os.getenv("DEEPFAKE_ENFORCE_QUALITY_THRESHOLDS", "0") == "1",
             min_blur=60.0,
             min_brightness=35.0,
             max_brightness=225.0,
             min_contrast=10.0,
         )
         self.records = deque(maxlen=profile.seq_len)
-        self.last_valid_record = None
+        self.last_selected_record = None
         self.frame_index = 0
         self.last_model_sample_ts: float | None = None
         self.detector_status = "uninitialized"
@@ -138,39 +146,80 @@ class RealtimePreprocessor:
             self._mp_face_detection = None
             self.detector_status = "haarcascade"
 
+    def reset(self) -> None:
+        self.records.clear()
+        self.last_selected_record = None
+        self.frame_index = 0
+        self.last_model_sample_ts = None
+
     def process(self, frame_bgr: np.ndarray, captured_at: float | None = None) -> FramePreprocessResult:
         self.frame_index += 1
         timestamp = time.perf_counter() if captured_at is None else float(captured_at)
         record = self._detect_face(frame_bgr, timestamp)
+        sequence_ready = len(self.records) == self.profile.seq_len
+
         if record.face_image is None:
             return FramePreprocessResult(
                 face_detected=False,
-                sequence_ready=len(self.records) >= self.profile.seq_len,
+                sequence_ready=sequence_ready,
                 sequence_accepted=False,
                 sequence_length=len(self.records),
+                frame_accepted=False,
+                frame_appended=False,
+                inference_due=False,
+                rejection_reason="no_face",
             )
 
         quality_fn = compute_quality_score or _fallback_quality
-        motion_fn = compute_motion_score or _fallback_motion
-        quality_fn(record, self.quality_config)
-        motion_fn(record, self.last_valid_record)
-        self.last_valid_record = record
+        quality_ok = bool(quality_fn(record, self.quality_config))
+        if not quality_ok or record.hard_invalid:
+            return FramePreprocessResult(
+                face_detected=True,
+                sequence_ready=sequence_ready,
+                sequence_accepted=False,
+                sequence_length=len(self.records),
+                frame_accepted=False,
+                frame_appended=False,
+                inference_due=False,
+                rejection_reason="quality_rejected",
+                quality_score=float(record.quality_score),
+            )
 
         should_append = self._should_append_to_sequence(timestamp)
-        if should_append:
-            self.records.append(record)
-            self.last_model_sample_ts = timestamp
+        if not should_append:
+            return FramePreprocessResult(
+                face_detected=True,
+                sequence_ready=sequence_ready,
+                sequence_accepted=False,
+                sequence_length=len(self.records),
+                frame_accepted=True,
+                frame_appended=False,
+                inference_due=False,
+                rejection_reason="sampling_interval",
+                quality_score=float(record.quality_score),
+            )
 
-        sequence_ready = len(self.records) >= self.profile.seq_len
+        motion_fn = compute_motion_score or _fallback_motion
+        motion_fn(record, self.last_selected_record)
+        self.records.append(record)
+        self.last_selected_record = record
+        self.last_model_sample_ts = timestamp
+
+        sequence_ready = len(self.records) == self.profile.seq_len
         stats = self._window_stats() if sequence_ready else {}
         sequence_accepted = sequence_ready and self._passes_window_gates(stats)
-        model_input = self._make_model_input() if sequence_ready else None
+        inference_due = sequence_accepted
+        model_input = self._make_model_input() if inference_due else None
 
         return FramePreprocessResult(
             face_detected=True,
             sequence_ready=sequence_ready,
             sequence_accepted=sequence_accepted,
             sequence_length=len(self.records),
+            frame_accepted=True,
+            frame_appended=True,
+            inference_due=inference_due,
+            rejection_reason=None if sequence_accepted or not sequence_ready else "sequence_gate_rejected",
             tensor_shape=list(model_input.shape) if model_input is not None else None,
             quality_score=float(record.quality_score),
             motion_score=float(record.motion_score),
