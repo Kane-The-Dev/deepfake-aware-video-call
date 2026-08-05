@@ -1,22 +1,21 @@
-# ── Server runtime (required to run server.py) ───────────────────────────────
+# Server runtime (required to run server.py and realtime preprocessing)
 fastapi
 uvicorn[standard]
-opencv-python
-numpy
+opencv-python==4.11.0.86
+numpy>=1.23.5,<2
 torch
 torchvision
 albumentations
 scikit-image
 
-# ── VCF Pipeline extras (required for preprocessing/EDA scripts) ─────────────
+# VCF pipeline extras (required for preprocessing/EDA scripts)
 pandas
 scikit-learn
 pyyaml
 matplotlib
 seaborn
 
-# ── Deep-Live-Cam extras (optional face swap / deepfake tooling) ─────────────
-numpy>=1.23.5,<2
+# Deep-Live-Cam extras (optional face swap / deepfake tooling)
 tqdm>=4.65.0
 typing-extensions>=4.8.0
 cv2_enumerate_cameras==1.1.15
@@ -33,7 +32,7 @@ opennsfw2==0.10.2
 protobuf==4.25.1
 pygrabber; sys_platform == 'win32'
 
-# ── Optional: MediaPipe for faster face detection ────────────────────────────
+# Optional: MediaPipe for faster face detection
 # Only works on Python <=3.9. On Python 3.10+ the server falls back to
 # OpenCV Haarcascade automatically. Do NOT install on Python 3.12.
 # mediapipe

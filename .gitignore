@@ -69,3 +69,9 @@ node_modules/
 switch_states.json
 local_settings.py
 .env
+*.zip
+__pycache__
+checkpoints/
+# Local environments and model artifacts
+.venv-dlc/
+Deep-Live-Cam/models/*.onnx

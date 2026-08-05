@@ -624,7 +624,7 @@ body.login-page main {
     height: 40px;
     min-height: 40px;
     border-radius: 50%;
-    background: var(--numpad-bg);
+    background: var(--header-bg);
     border: none;
     padding: 0;
     flex-shrink: 0;
@@ -652,7 +652,6 @@ body.login-page main {
     width: 20px;
     height: 20px;
     object-fit: contain;
-    transform: rotate(-135deg);
 }
 
 /* Divider inside chat panel — flush with no bottom margin */
@@ -1830,6 +1829,27 @@ body.login-page main {
     margin-left: 8px;
     font-weight: 600;
 }
+
+.deeplivecam-status-text {
+    min-height: 18px;
+    font-size: 14px;
+    color: var(--accent);
+    font-style: italic;
+    font-weight: 700;
+    text-align: center;
+}
+
+.deeplivecam-status-text.connected {
+    color: #15803d;
+}
+
+.deeplivecam-status-text.error {
+    color: #dc2626;
+}
+
+.deeplivecam-status-text.connecting {
+    color: var(--header-bg);
+}chat-header-action-btn
 
 #openDeepLiveCamButton {
     min-width: 200px;

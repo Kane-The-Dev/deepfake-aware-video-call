@@ -1,8 +1,6 @@
 import base64
 import json
 import time
-import subprocess
-import sys
 
 import cv2
 import numpy as np
@@ -15,8 +13,6 @@ app = FastAPI()
 
 sender: WebSocket | None = None
 host: WebSocket | None = None
-deeplivecam: WebSocket | None = None
-deeplivecam_process: subprocess.Popen | None = None
 model_profile = get_default_profile()
 preprocessor = RealtimePreprocessor(model_profile)
 model_adapter = create_model_adapter(model_profile)
@@ -37,29 +33,19 @@ def decode_frame(image_data: str) -> np.ndarray | None:
 
 @app.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket):
-    global sender, host, deeplivecam
+    global sender, host
 
     await ws.accept()
     role = await ws.receive_text()
 
     if role == "sender":
         sender = ws
-        print("Sender connected")
-        await sender.send_text(json.dumps({
-            "type": "deeplivecam-status",
-            "active": deeplivecam is not None
-        }))
+        preprocessor.reset()
+        print("Sender connected; realtime state reset")
     elif role == "host":
         host = ws
-        print("Host connected")
-    elif role == "deeplivecam":
-        deeplivecam = ws
-        print("Deep-Live-Cam connected")
-        if sender:
-            await sender.send_text(json.dumps({
-                "type": "deeplivecam-status",
-                "active": True
-            }))
+        preprocessor.reset()
+        print("Host connected; realtime state reset")
     else:
         await ws.close(code=1008)
         return
@@ -73,23 +59,6 @@ async def websocket_endpoint(ws: WebSocket):
             except json.JSONDecodeError:
                 payload = None
 
-            if payload and payload.get("type") == "process-frame":
-                if ws == sender:
-                    if deeplivecam:
-                        await deeplivecam.send_text(msg)
-                    else:
-                        await sender.send_text(json.dumps({
-                            "type": "processed-frame",
-                            "frameId": payload.get("frameId"),
-                            "image": payload.get("image")
-                        }))
-                continue
-
-            if payload and payload.get("type") == "processed-frame":
-                if ws == deeplivecam and sender:
-                    await sender.send_text(msg)
-                continue
-
             if payload and payload.get("type") == "frame-sample":
                 received_at = time.perf_counter()
                 frame = decode_frame(payload.get("image", ""))
@@ -100,7 +69,7 @@ async def websocket_endpoint(ws: WebSocket):
                 if frame is not None:
                     start_process = time.perf_counter()
                     preprocess_result = preprocessor.process(frame)
-                    if preprocess_result.sequence_ready:
+                    if preprocess_result.inference_due:
                         prediction = model_adapter.predict(
                             preprocess_result.model_input,
                             metadata={"frameId": payload.get("frameId")},
@@ -121,6 +90,11 @@ async def websocket_endpoint(ws: WebSocket):
                     "sequenceAccepted": bool(preprocess_result and preprocess_result.sequence_accepted),
                     "sequenceLength": preprocess_result.sequence_length if preprocess_result else 0,
                     "sequenceTarget": model_profile.seq_len,
+                    "frameAccepted": bool(preprocess_result and preprocess_result.frame_accepted),
+                    "frameAppended": bool(preprocess_result and preprocess_result.frame_appended),
+                    "inferenceDue": bool(preprocess_result and preprocess_result.inference_due),
+                    "rejectionReason": preprocess_result.rejection_reason if preprocess_result else "decode_failed",
+                    "modelFps": model_profile.model_fps,
                     "qualityScore": preprocess_result.quality_score if preprocess_result else None,
                     "motionScore": preprocess_result.motion_score if preprocess_result else None,
                     "ssimToPrev": preprocess_result.ssim_to_prev if preprocess_result else None,
@@ -146,6 +120,9 @@ async def websocket_endpoint(ws: WebSocket):
 
                 continue
 
+            if payload and payload.get("type") == "hangup":
+                preprocessor.reset()
+
             if ws == sender and host:
                 await host.send_text(msg)
             elif ws == host and sender:
@@ -153,57 +130,12 @@ async def websocket_endpoint(ws: WebSocket):
     except WebSocketDisconnect:
         if ws == sender:
             sender = None
-            print("Sender disconnected")
+            preprocessor.reset()
+            print("Sender disconnected; realtime state reset")
         elif ws == host:
             host = None
-            print("Host disconnected")
-        elif ws == deeplivecam:
-            deeplivecam = None
-            print("Deep-Live-Cam disconnected")
-            if sender:
-                await sender.send_text(json.dumps({
-                    "type": "deeplivecam-status",
-                    "active": False
-                }))
-
-
-@app.post("/api/run-deeplivecam")
-async def run_deeplivecam():
-    global deeplivecam_process
-    try:
-        if deeplivecam_process and deeplivecam_process.poll() is None:
-            return {"status": "success", "message": "Deep-Live-Cam wrapper is already running."}
-        deeplivecam_process = subprocess.Popen(
-            [sys.executable, "run_deeplivecam_wrapper.py", "--frame-processor", "face_swapper", "face_enhancer"]
-        )
-        return {"status": "success", "message": "Deep-Live-Cam wrapper started successfully with face enhancer enabled."}
-    except Exception as e:
-        return {"status": "error", "message": str(e)}
-
-
-@app.post("/api/stop-deeplivecam")
-async def stop_deeplivecam():
-    global deeplivecam_process
-    try:
-        if deeplivecam_process and deeplivecam_process.poll() is None:
-            deeplivecam_process.terminate()
-            try:
-                deeplivecam_process.wait(timeout=2.0)
-            except subprocess.TimeoutExpired:
-                deeplivecam_process.kill()
-            deeplivecam_process = None
-            return {"status": "success", "message": "Deep-Live-Cam wrapper stopped successfully."}
-        else:
-            deeplivecam_process = None
-            return {"status": "success", "message": "Deep-Live-Cam wrapper was not running."}
-    except Exception as e:
-        try:
-            if deeplivecam_process:
-                deeplivecam_process.kill()
-        except Exception:
-            pass
-        deeplivecam_process = None
-        return {"status": "error", "message": str(e)}
+            preprocessor.reset()
+            print("Host disconnected; realtime state reset")
 
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
